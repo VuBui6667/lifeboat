@@ -1,0 +1,50 @@
+[
+ {
+  "id": "hook",
+  "kind": "card",
+  "say": "When a quantum computer can forge Bitcoin signatures, every exposed key is a target, and everyone runs for the exits at once. Exchanges halt withdrawals. Bridges are multisigs of the same broken keys.",
+  "voSeconds": 13.42
+ },
+ {
+  "id": "title",
+  "kind": "card",
+  "say": "Lifeboat is a way off Bitcoin with nobody at the oars. Sell bitcoin for tUSD8 on Aevum, a post-quantum chain. No desk. No bridge. No oracle.",
+  "voSeconds": 10.54
+ },
+ {
+  "id": "board",
+  "kind": "rec",
+  "say": "Makers lock tUSD8 in an offer and name a fare in sats. This board reads straight from the Lifeboat contract on Aevum testnet. And this line is the light client: Bitcoin's tip, next to what Aevum has verified for itself.",
+  "voSeconds": 14.35
+ },
+ {
+  "id": "relay",
+  "kind": "rec",
+  "say": "BtcRelay checks every Bitcoin header on chain: the link to its parent, the proof of work, and the difficulty rules. Testnet4 reorganizes often, so the keeper rolls back and the heaviest chain wins. A keeper can delay a block. It can never fake one.",
+  "voSeconds": 16.08
+ },
+ {
+  "id": "pass",
+  "kind": "rec",
+  "say": "Reserve a seat with a small bond, and you get a boarding pass. One exact fare, to one Bitcoin address. The last sat is a fingerprint, so a payment can only match this reservation. The stub fills in as each proof lands.",
+  "voSeconds": 14.04
+ },
+ {
+  "id": "proof",
+  "kind": "card",
+  "say": "Pay from any Bitcoin wallet. Once the block is verified, anyone can hand the contract a Merkle proof. It checks the amount and the address, then releases the tUSD8 and the bond to the taker. Nobody holds the money in between.",
+  "voSeconds": 14.18
+ },
+ {
+  "id": "gasless",
+  "kind": "rec",
+  "say": "Makers and takers never need gas. They sign EIP-3009 authorizations, and a relayer submits them. The signature fixes the amount and who gets paid, so the relayer can't change either.",
+  "voSeconds": 13.58
+ },
+ {
+  "id": "outro",
+  "kind": "card",
+  "say": "Lifeboat. Seats off Bitcoin, settled by proof. It's open source, and live on Aevum testnet today.",
+  "voSeconds": 6.79
+ }
+]

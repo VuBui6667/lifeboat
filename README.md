@@ -12,7 +12,7 @@ Built for **Aevum Builder Challenge #1**.
 | Live app | _added after deployment_ |
 | BtcRelay (Aevum testnet) | [`0xA8e04358Fcb14ECfE292f772A9e31F5189a905Fd`](https://explorer-test.qday.info/address/0xA8e04358Fcb14ECfE292f772A9e31F5189a905Fd) (checkpoint: testnet4 block 165,613) |
 | Lifeboat (Aevum testnet) | [`0x024F685603fC93dbd2206879127B789231748EeD`](https://explorer-test.qday.info/address/0x024F685603fC93dbd2206879127B789231748EeD) (deploy block 5,267,041, real tUSD8) |
-| Demo video | _added after recording_ |
+| Demo video | _added after upload_ (about 1 min 50 s; rebuild it with [`video/`](video)) |
 
 ---
 
@@ -67,6 +67,7 @@ Built for **Aevum Builder Challenge #1**.
 | [`bot/src/keeper.ts`](bot/src/keeper.ts) | The keeper: finds the common ancestor with mempool.space, submits missing headers in batches, settles paid reservations |
 | [`packages/aevum/src/bitcoin.ts`](packages/aevum/src/bitcoin.ts) | bech32/bech32m ↔ script, Esplora reads, `findPayment`, `claimArgs` (raw tx + Merkle proof), BIP-21 |
 | [`web/`](web) | Next.js app: offer book, create offer, offer page with a live proof tracker, relay status, gasless relayer API |
+| [`video/`](video) | The demo video: Remotion composition, voice-over script and screen recorder |
 | [`scripts/checkpoint.py`](scripts/checkpoint.py) | Picks a recent real-difficulty testnet4 block for the relay's checkpoint |
 | [`scripts/gen_fixtures.py`](scripts/gen_fixtures.py) | Builds the test fixture from real testnet4 headers |
 
@@ -95,6 +96,19 @@ KEY_FILE=~/.lifeboat/ops.key RELAY=0x… LIFEBOAT=0x… make keeper
 ```
 
 The keeper and the web relayer read their key from a file (`KEY_FILE`, `RELAYER_KEY_FILE`), so it never sits in `.env` or in shell history.
+
+### The demo video
+
+The video is built from the real app, not mock-ups. `video/scenes.json` holds the narration; the recorder captures a production build of `web/` reading the live contracts.
+
+```bash
+cd video && npm install
+python3 -m venv .venv && .venv/bin/pip install edge-tts   # voice-over (Microsoft Edge neural TTS)
+npm run voice                                             # public/vo/*.wav + word timings for the captions
+NEXT_PUBLIC_NETWORKS=aevum pnpm --dir ../web build && pnpm --dir ../web exec next start --port 3013   # another terminal
+npm run record                                            # needs Playwright and Chrome; writes public/rec/*.mp4
+npm run render                                            # out/lifeboat-demo-1080p.mp4
+```
 
 ## Aevum notes
 

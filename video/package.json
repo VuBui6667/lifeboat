@@ -1,0 +1,22 @@
+{
+  "name": "lifeboat-demo-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "voice": ".venv/bin/python scripts/voice.py && node scripts/data.mjs",
+    "record": "node scripts/record.mjs && node scripts/data.mjs",
+    "studio": "remotion studio",
+    "render": "remotion render Demo out/lifeboat-demo-1080p.mp4 --codec h264 --crf 17",
+    "still": "remotion still Demo out/still.png"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.548"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "typescript": "5.9.3"
+  }
+}

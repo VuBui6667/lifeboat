@@ -42,7 +42,7 @@ export default function RelayPage() {
 
       <section className="card flush">
         <div style={{ padding: "18px 20px 6px" }}>
-          <h2 style={{ fontSize: 18 }}>Newest verified blocks</h2>
+          <h2>Newest verified blocks</h2>
         </div>
         {!relay ? (
           <p className="empty">BtcRelay isn&apos;t deployed on {net.label} yet.</p>
