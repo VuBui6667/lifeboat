@@ -6,12 +6,13 @@ import { usePathname } from "next/navigation";
 import { useAccount } from "wagmi";
 import { networks, repoUrl } from "@/lib/env";
 import { GitHubIcon } from "./Icons";
+import { LogoMark } from "./Logo";
 import { useNetwork } from "@/lib/network";
 
 const links = [
-  { href: "/", label: "Offers" },
-  { href: "/new", label: "Offer tUSD8" },
-  { href: "/relay", label: "Bitcoin relay" },
+  { href: "/", label: "Departures" },
+  { href: "/new", label: "Offer a seat" },
+  { href: "/relay", label: "Light client" },
   { href: "/how", label: "How it works" },
 ];
 
@@ -26,7 +27,7 @@ export function Header() {
       <header className="topbar">
         <div className="shell">
           <Link href="/" className="brand">
-            <span className="brand-mark" aria-hidden="true" />
+            <LogoMark />
             <span className="brand-name">Lifeboat</span>
           </Link>
           <nav className="nav" aria-label="Main">

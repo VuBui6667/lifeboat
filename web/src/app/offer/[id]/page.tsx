@@ -17,28 +17,30 @@ import {
 } from "@aevum-kit/aevum";
 import { bitcoinNetwork } from "@/lib/env";
 import { explain } from "@/lib/errors";
+import { LogoMark } from "@/components/Logo";
 import { impliedPrice, relay, useGasless, sats, short, usd8, useContracts, useOffer, usePayment, useRelayStatus } from "@/lib/lifeboat";
 
-type StepState = "done" | "active" | "idle";
+type StopState = "done" | "now" | "later";
 
-function Step({ state, title, detail, value }: { state: StepState; title: string; detail: React.ReactNode; value?: React.ReactNode }) {
+function Stop({ state, title, chain, detail }: { state: StopState; title: string; chain: "Aevum" | "Bitcoin"; detail: React.ReactNode }) {
   return (
-    <li className={`step ${state === "idle" ? "" : state}`}>
-      <span className="step-dot" aria-hidden="true">
-        {state === "done" ? "✓" : ""}
-      </span>
-      <div className="step-body">
-        <div className="step-top">
-          <span className="step-title">{title}</span>
-          {value && <span className="step-state">{value}</span>}
+    <li className={state}>
+      <span className="dot" aria-hidden="true" />
+      <div className="body">
+        <div className="top">
+          <span className="title">
+            {title}
+            <span className="sr-only">{state === "done" ? " (done)" : state === "now" ? " (in progress)" : ""}</span>
+          </span>
+          <span className={`chain ${chain === "Bitcoin" ? "btc" : ""}`}>{chain.toUpperCase()}</span>
         </div>
-        <div className="step-who">{detail}</div>
+        <span className="detail">{detail}</span>
       </div>
     </li>
   );
 }
 
-function Copy({ text }: { text: string }) {
+function Copy({ text, label = "Copy" }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -46,7 +48,7 @@ function Copy({ text }: { text: string }) {
       className="copy"
       onClick={() => navigator.clipboard.writeText(text).then(() => (setDone(true), setTimeout(() => setDone(false), 1500)))}
     >
-      {done ? "Copied" : "Copy"}
+      {done ? "Copied" : label}
     </button>
   );
 }
@@ -146,161 +148,214 @@ export default function OfferPage({ params }: { params: Promise<{ id: string }> 
   const verified = p?.height != null && status.relayHeight !== undefined && Number(status.relayHeight) >= p.height && confirmations > 0;
   const explorer = explorerFor(bitcoinNetwork);
 
+  const seat = offer.id.toString().padStart(2, "0");
+  const fare = reservation?.sats ?? offer.priceSats;
+  const stage = offer.status === "Filled" ? 4 : verified ? 3 : p ? 2 : offer.status === "Reserved" ? 1 : 0;
+  const stubText = ["OPEN FOR BOARDING", "WAITING FOR THE BITCOIN FARE", "FARE SEEN ON BITCOIN", "BLOCK VERIFIED ON AEVUM", "LANDED"][stage];
+  const at = (n: number): StopState => (stage > n || offer.status === "Filled" ? "done" : stage === n ? "now" : "later");
+  const band =
+    offer.status === "Reserved"
+      ? { cls: "", right: isTaker ? "Reserved by you" : `Reserved by ${short(reservation!.taker, 4)}` }
+      : offer.status === "Filled"
+        ? { cls: "good", right: "Landed" }
+        : offer.status === "Cancelled"
+          ? { cls: "void", right: "Cancelled" }
+          : { cls: "ink", right: isMaker ? "Your offer" : "Boarding" };
+
   return (
     <main className="shell">
-      <div className="page-head">
-        <div>
-          <p className="eyebrow">
-            Offer #{offer.id.toString()} · <span className={`status ${offer.status}`}>{offer.status}</span>
-          </p>
-          <h1>
-            <span className="usd">{usd8(offer.amount)} tUSD8</span> for <span className="btc">{sats(offer.priceSats)} sats</span>
-          </h1>
-          <p className="lede">
-            {impliedPrice(offer.amount, offer.priceSats)} tUSD8 per bitcoin. Paid to {short(offer.address, 10)}, an address the maker
-            controls on Bitcoin {bitcoinNetwork}. Maker {short(offer.maker, 4)}{isMaker ? " (you)" : ""}.
-          </p>
-        </div>
-      </div>
+      <Link href="/" style={{ fontWeight: 600 }}>
+        ← Departures
+      </Link>
 
       <div className="trade">
-        <section className="card stack">
-          {offer.status === "Open" && (
-            <>
-              <h2>Take this offer</h2>
-              <p className="sub" style={{ margin: 0 }}>
-                Reserve it first: you lock a bond of <strong className="usd">{usd8(bond)} tUSD8</strong> and get an exact amount of sats to
-                pay. Pay within the window (12 Bitcoin blocks, more if the relay lags) and both the {usd8(offer.amount)} tUSD8 and your bond come back to you. Miss the
-                window and the bond goes to the maker.
-              </p>
-              {!isConnected ? (
-                <p className="fine">Connect a wallet on Aevum testnet to reserve.</p>
-              ) : isMaker ? (
-                <div className="row" style={{ gap: 10, alignItems: "center" }}>
-                  <span className="fine">This is your offer. No one has reserved it, so you can take your tUSD8 back.</span>
-                  <button type="button" className="btn ghost small" disabled={Boolean(busy)} onClick={cancel}>
-                    {busy ?? "Cancel offer"}
-                  </button>
+        <section aria-label={`Boarding pass, seat ${seat}`} className="pass">
+          <div className="pass-main">
+            <div className={`pass-band ${band.cls}`}>
+              <span>Boarding pass · seat {seat}</span>
+              <span>{band.right}</span>
+            </div>
+            <div className="pass-body">
+              <div className="wide route">
+                <div>
+                  <div className="label">From</div>
+                  <div className="disp">BTC</div>
                 </div>
-              ) : (
-                <div className="row" style={{ gap: 10 }}>
-                  {gasless && (
-<button type="button" className="btn big" disabled={Boolean(busy) || bond === undefined} onClick={reserveGasless}>
-                    {busy ?? "Sign and reserve (no gas)"}
-                  </button>
-)}
-                  <button type="button" className={gasless ? "btn ghost" : "btn big"} disabled={Boolean(busy) || bond === undefined} onClick={reserveWithWallet}>
-                    {busy && !gasless ? busy : gasless ? "Use my own gas" : "Approve bond and reserve"}
-                  </button>
+                <div className="dash" aria-hidden="true" />
+                <div>
+                  <div className="label">To</div>
+                  <div className="disp">Aevum</div>
                 </div>
-              )}
-            </>
-          )}
-
-          {offer.status === "Reserved" && reservation && (
-            <>
-              <h2>{isTaker ? "Pay this on Bitcoin" : "Reserved: waiting for the Bitcoin payment"}</h2>
-              <div className="payto">
-                <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
-                  <span className="amount">{sats(reservation.sats)} sats</span>
-                  <Copy text={(Number(reservation.sats) / 1e8).toFixed(8)} />
-                </div>
-                <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "nowrap" }}>
-                  <span className="addr">{offer.address}</span>
-                  <Copy text={offer.address} />
-                </div>
-                <span className="fine">
-                  Exactly this amount, in one transaction, mined after Bitcoin block {Number(reservation.afterHeight).toLocaleString("en-US")}.
-                  {window && (window.left > 0n ? ` ${window.left} blocks of window left.` : " The payment window has closed.")}{" "}
-                  <a href={bip21(offer.address, reservation.sats)}>Open in a Bitcoin wallet</a>
-                </span>
               </div>
-              <p className="fine">
-                Reserved by {short(reservation.taker, 4)}
-                {isTaker ? " (you)" : ""}. The amount ends in {(Number(reservation.sats) - Number(offer.priceSats)).toString()} extra sat
-                {Number(reservation.sats) - Number(offer.priceSats) === 1 ? "" : "s"} so it can only match this reservation.
-              </p>
-              <div className="row" style={{ gap: 10 }}>
-                <button type="button" className="btn" disabled={Boolean(busy) || !verified} onClick={settle}>
-                  {busy ?? "Settle now"}
-                </button>
-                {window?.expirable && (
-                  <button type="button" className="btn ghost" disabled={Boolean(busy)} onClick={expire}>
-                    Expire reservation
-                  </button>
+
+              <div className="wide ruled">
+                <div className="label">{offer.status === "Reserved" ? "Fare · send exactly" : "Fare"}</div>
+                <div className="split">
+                  <span className="disp fare-big">{sats(fare)} sats</span>
+                  {offer.status === "Reserved" && reservation && <Copy text={(Number(reservation.sats) / 1e8).toFixed(8)} label={`Copy ${(Number(reservation.sats) / 1e8).toFixed(8)}`} />}
+                </div>
+                <p className="fine" style={{ marginTop: 4 }}>
+                  {offer.status === "Reserved" && reservation
+                    ? `The final ${Number(reservation.sats) - Number(offer.priceSats) === 1 ? "sat is" : `${Number(reservation.sats) - Number(offer.priceSats)} sats are`} this reservation's fingerprint. ${sats(reservation.sats - 1n)} or ${sats(reservation.sats + 1n)} won't board.`
+                    : offer.status === "Open"
+                      ? "Reserving adds a sat or two to the fare, so your payment can only match your reservation."
+                      : `${impliedPrice(offer.amount, offer.priceSats)} tUSD8 per bitcoin.`}
+                </p>
+              </div>
+
+              <div className="wide">
+                <div className="label">Pay to · Bitcoin {bitcoinNetwork}</div>
+                <div className="split nowrap">
+                  <span className="addr">{offer.address}</span>
+                  {offer.status === "Reserved" && <Copy text={offer.address} />}
+                </div>
+              </div>
+
+              <div className="fact">
+                <div className="label">You land with</div>
+                <div className="disp">{usd8(offer.amount)} tUSD8</div>
+                <div className="fine">{bond !== undefined ? `plus your ${usd8(reservation?.bond ?? bond)} bond back` : " "}</div>
+              </div>
+              <div className="fact">
+                {offer.status === "Reserved" && window ? (
+                  <>
+                    <div className="label">Boarding closes</div>
+                    <div className="disp">{window.left > 0n ? `${window.left} block${window.left === 1n ? "" : "s"}` : "Closed"}</div>
+                    <div className="fine">counted in Bitcoin work, not minutes</div>
+                  </>
+                ) : (
+                  <>
+                    <div className="label">Rate</div>
+                    <div className="disp">{impliedPrice(offer.amount, offer.priceSats)}</div>
+                    <div className="fine">tUSD8 per bitcoin · maker {short(offer.maker, 4)}{isMaker ? " (you)" : ""}</div>
+                  </>
                 )}
               </div>
-              <span className="fine">Anyone can settle; the tUSD8 always goes to the taker. A keeper bot also settles on its own.</span>
-            </>
-          )}
+            </div>
 
-          {offer.status === "Filled" && (
-            <>
-              <h2>Filled</h2>
-              <p className="sub" style={{ margin: 0 }}>
-                The light client verified this Bitcoin payment and the contract paid {usd8(offer.amount)} tUSD8 to the taker.
-              </p>
-              <dl className="kv">
-                <dt>Bitcoin tx</dt>
-                <dd>
-                  <a href={`${explorer}/tx/${offer.filledTx.slice(2)}`} target="_blank" rel="noreferrer">
-                    {short(offer.filledTx.slice(2), 12)}
-                  </a>
-                </dd>
-              </dl>
-            </>
-          )}
+            <div className="pass-foot">
+              {offer.status === "Open" &&
+                (!isConnected ? (
+                  <p className="fine">Connect a wallet on Aevum testnet to reserve this seat.</p>
+                ) : isMaker ? (
+                  <div className="row">
+                    <span className="fine">This is your offer. No one has reserved it, so you can take your tUSD8 back.</span>
+                    <button type="button" className="btn ghost small" disabled={Boolean(busy)} onClick={cancel}>
+                      {busy ?? "Cancel offer"}
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <p className="fine">
+                      Reserving locks a bond of {usd8(bond)} tUSD8. Pay within 12 Bitcoin blocks and the bond comes back with your tUSD8;
+                      miss the window and it goes to the maker.
+                    </p>
+                    <div className="row">
+                      {gasless && (
+                        <button type="button" className="btn big" disabled={Boolean(busy) || bond === undefined} onClick={reserveGasless}>
+                          {busy ?? "Reserve seat · sign, no gas"}
+                        </button>
+                      )}
+                      <button type="button" className={gasless ? "btn ghost big" : "btn big"} disabled={Boolean(busy) || bond === undefined} onClick={reserveWithWallet}>
+                        {busy && !gasless ? busy : gasless ? "Pay my own gas" : "Approve bond and reserve"}
+                      </button>
+                    </div>
+                  </>
+                ))}
 
-          {offer.status === "Cancelled" && <p className="sub">The maker cancelled this offer and took the tUSD8 back.</p>}
+              {offer.status === "Reserved" && reservation && (
+                <>
+                  {isTaker && (
+                    <a className="btn big block" href={bip21(offer.address, reservation.sats)}>
+                      Open in a Bitcoin wallet
+                    </a>
+                  )}
+                  <div className="row">
+                    <button type="button" className={isTaker ? "btn ghost" : "btn"} disabled={Boolean(busy) || !verified} onClick={settle}>
+                      {busy ?? "Settle now"}
+                    </button>
+                    {window?.expirable && (
+                      <button type="button" className="btn ghost" disabled={Boolean(busy)} onClick={expire}>
+                        Expire reservation
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
 
-          {error && <div className="notice bad" role="alert">{error}</div>}
-          {note && <div className="notice good" role="status">{note}</div>}
+              {offer.status === "Filled" && (
+                <dl className="kv">
+                  <dt>Bitcoin tx</dt>
+                  <dd>
+                    <a href={`${explorer}/tx/${offer.filledTx.slice(2)}`} target="_blank" rel="noreferrer">
+                      {short(offer.filledTx.slice(2), 12)}
+                    </a>
+                  </dd>
+                </dl>
+              )}
+
+              {offer.status === "Cancelled" && <p className="fine">The maker cancelled this offer and took the tUSD8 back.</p>}
+
+              {error && <div className="notice bad" role="alert">{error}</div>}
+              {note && <div className="notice good" role="status">{note}</div>}
+            </div>
+          </div>
+
+          <div className="stub">
+            <LogoMark size={132} lit={stage} label={`Progress: ${stage} of 4 stages done`} />
+            <div className="disp">{stage} / 4</div>
+            <div className="label" style={{ textAlign: "center" }}>{stubText}</div>
+          </div>
         </section>
 
-        <aside className="card">
-          <h2>Proof tracker</h2>
-          <p className="sub">What Aevum has to see before the tUSD8 moves. Every check runs on chain.</p>
-          <ol className="steps">
-            <Step
-              state={offer.status === "Open" ? "active" : "done"}
-              title="Reserved on Aevum"
-              detail={reservation ? `bond ${usd8(reservation.bond)} tUSD8 locked` : offer.status === "Open" ? "waiting for a taker" : "done"}
+        <section aria-labelledby="journey" className="stack">
+          <h2 id="journey">Journey</h2>
+          <ol className="journey">
+            <Stop
+              state={offer.status === "Open" ? "now" : "done"}
+              chain="Aevum"
+              title="Seat reserved"
+              detail={reservation ? `bond ${usd8(reservation.bond)} tUSD8 locked · fare fixed at ${sats(reservation.sats)} sats` : offer.status === "Open" ? "waiting for a taker" : "done"}
             />
-            <Step
-              state={offer.status === "Filled" || p ? "done" : offer.status === "Reserved" ? "active" : "idle"}
-              title="Payment broadcast on Bitcoin"
+            <Stop
+              state={offer.status === "Filled" || p ? "done" : offer.status === "Reserved" ? "now" : "later"}
+              chain="Bitcoin"
+              title="Fare paid"
               detail={
                 p ? (
                   <a href={`${explorer}/tx/${p.txid}`} target="_blank" rel="noreferrer" className="mono">
-                    {short(p.txid, 10)}
+                    tx {short(p.txid, 10)}
                   </a>
-                ) : offer.status === "Filled" ? (
-                  "done"
+                ) : offer.status === "Reserved" && reservation ? (
+                  `watching for ${sats(reservation.sats)} sats to ${short(offer.address, 6)}`
                 ) : (
-                  "mempool.space is watched every 20 s"
+                  "an ordinary Bitcoin transaction"
                 )
               }
             />
-            <Step
-              state={offer.status === "Filled" || p?.height ? "done" : p ? "active" : "idle"}
-              title="Mined in a Bitcoin block"
-              value={p?.height ? <span className="btc">#{p.height.toLocaleString("en-US")}</span> : undefined}
-              detail={p && !p.height ? "in the mempool, waiting for a miner" : "the block's header carries the Merkle root"}
+            <Stop
+              state={offer.status === "Filled" || p?.height ? "done" : p ? "now" : "later"}
+              chain="Bitcoin"
+              title="Mined in a block"
+              detail={p?.height ? `block ${p.height.toLocaleString("en-US")}` : p ? "in the mempool, waiting for a miner" : "its header carries the Merkle root"}
             />
-            <Step
-              state={offer.status === "Filled" || verified ? "done" : p?.height ? "active" : "idle"}
-              title="Header verified by BtcRelay"
-              value={status.relayHeight !== undefined ? <span className="btc">tip #{Number(status.relayHeight).toLocaleString("en-US")}</span> : undefined}
-              detail="proof-of-work, difficulty and chain link checked on Aevum"
+            <Stop
+              state={offer.status === "Filled" || verified ? "done" : p?.height ? "now" : "later"}
+              chain="Aevum"
+              title="Block verified by BtcRelay"
+              detail={`proof-of-work and chain link checked · tip ${status.relayHeight !== undefined ? Number(status.relayHeight).toLocaleString("en-US") : "…"}`}
             />
-            <Step
-              state={offer.status === "Filled" ? "done" : verified && confirmations >= need ? "active" : "idle"}
-              title="Settled"
-              value={verified ? `${confirmations}/${need} conf` : undefined}
-              detail="Merkle proof + exact amount checked, tUSD8 released to the taker"
+            <Stop
+              state={offer.status === "Filled" ? "done" : verified && confirmations >= need ? "now" : "later"}
+              chain="Aevum"
+              title="Landed"
+              detail={verified ? `${confirmations}/${need} confirmations · Merkle proof and amount checked` : "Merkle proof and exact amount checked, tUSD8 released to the taker"}
             />
           </ol>
-        </aside>
+          <p className="fine" style={{ borderTop: "1px solid var(--rule)", paddingTop: 16 }}>
+            A keeper settles on its own once the block is verified. Anyone may press settle; the tUSD8 can only go to the taker.
+          </p>
+        </section>
       </div>
     </main>
   );

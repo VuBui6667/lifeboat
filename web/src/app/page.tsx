@@ -1,83 +1,140 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { LogoMark } from "@/components/Logo";
 import { RelayStrip } from "@/components/RelayStrip";
-import { impliedPrice, sats, short, usd8, useContracts, useOffers } from "@/lib/lifeboat";
+import { impliedPrice, sats, usd8, useContracts, useOffers, type Offer } from "@/lib/lifeboat";
 
-export default function OffersPage() {
+const STOPS = [
+  { chain: "Aevum", title: "A maker offers a seat", body: "Locks tUSD8 in the contract and names a fare in sats and a Bitcoin address." },
+  { chain: "Aevum", title: "You reserve it", body: "A small bond holds the seat and fixes your exact fare, down to the sat." },
+  { chain: "Bitcoin", title: "You pay the fare", body: "An ordinary Bitcoin transaction, from any wallet you already use." },
+  { chain: "Aevum", title: "The proof lands you", body: "The contract checks the block and your payment, then pays you out." },
+];
+
+function boarding(o: Offer) {
+  switch (o.status) {
+    case "Open":
+      return { lit: 1, label: "Boarding", sub: "open to anyone", cta: "Reserve seat", primary: true };
+    case "Reserved":
+      return { lit: 2, label: "Reserved", sub: "waiting for the Bitcoin fare", cta: "Track", primary: false };
+    case "Filled":
+      return { lit: 4, label: "Landed", sub: "proof verified on Aevum", cta: "Receipt", primary: false };
+    default:
+      return { lit: 0, label: "Cancelled", sub: "tUSD8 back with the maker", cta: "View", primary: false };
+  }
+}
+
+export default function DeparturesPage() {
   const { boat, net } = useContracts();
   const { offers, isLoading, error } = useOffers();
-  const router = useRouter();
   const open = offers.filter((o) => o.status === "Open").length;
 
   return (
     <main className="shell">
-      <div className="page-head">
+      <section className="masthead">
+        <h1>
+          Seats off
+          <br />
+          Bitcoin.
+        </h1>
         <div>
-          <p className="eyebrow">Bitcoin → tUSD8 · no desk, no bridge, no oracle</p>
-          <h1>Sell bitcoin for tUSD8. Aevum checks the payment itself.</h1>
           <p className="lede">
-            Makers lock tUSD8 in an offer. You pay the exact sats on Bitcoin. A Bitcoin light client on Aevum verifies your payment
-            against proof-of-work and the contract hands you the tUSD8. Nobody holds the money in between.
+            When Q-Day comes, Bitcoin&apos;s signatures fail. Lifeboat lets you sell bitcoin for tUSD8 on Aevum, a post-quantum chain,
+            without a desk or a bridge.
+          </p>
+          <p className="lede">
+            You pay sats to a maker&apos;s address. A Bitcoin light client inside an Aevum contract checks the block&apos;s proof-of-work
+            and your transaction&apos;s Merkle proof, then hands you the tUSD8.
           </p>
         </div>
-        <Link href="/new" className="btn">
-          Offer tUSD8 for bitcoin
-        </Link>
-      </div>
+      </section>
 
       <RelayStrip />
 
-      <section className="card flush">
-        <div style={{ padding: "18px 20px 6px", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-          <h2 style={{ fontSize: 18 }}>Offer book</h2>
-          <span className="fine">{offers.length ? `${open} open · ${offers.length} total` : ""}</span>
+      <section className="stack" aria-labelledby="departures">
+        <div className="section-head">
+          <h2 id="departures">Departures</h2>
+          <span className="fine">
+            {offers.length ? `${open} boarding · ${offers.length} total · ` : ""}
+            <Link href="/new">Offer a seat for sats →</Link>
+          </span>
         </div>
         {!boat ? (
           <p className="empty">Lifeboat isn&apos;t deployed on {net.label} yet.</p>
         ) : error ? (
-          <p className="empty">Couldn&apos;t read the offers: {error.message}</p>
+          <p className="empty">Couldn&apos;t read the offers from Aevum: {error.message}</p>
         ) : isLoading ? (
-          <p className="empty">Reading offers from Aevum…</p>
+          <p className="empty">Reading the departures board from Aevum…</p>
         ) : offers.length === 0 ? (
           <p className="empty">
-            No offers yet. <Link href="/new">Make the first one.</Link>
+            No seats on offer yet. <Link href="/new">Offer the first one.</Link>
           </p>
         ) : (
           <div className="table-wrap">
-            <table className="data">
+            <table className="board">
               <thead>
                 <tr>
-                  <th>#</th>
-                  <th className="right">You get</th>
-                  <th className="right">You pay</th>
-                  <th className="right">BTC price</th>
-                  <th>Paid to</th>
-                  <th>Status</th>
+                  <th scope="col">NO.</th>
+                  <th scope="col">FARE ON BITCOIN</th>
+                  <th scope="col">YOU LAND WITH</th>
+                  <th scope="col">RATE / BTC</th>
+                  <th scope="col">BOARDING</th>
+                  <th scope="col">
+                    <span className="sr-only">Action</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {offers.map((o) => (
-                  <tr key={o.id.toString()} className="link-row" onClick={() => router.push(`/offer/${o.id}`)}>
-                    <td>
-                      <Link className="row-link" href={`/offer/${o.id}`}>
-                        {o.id.toString()}
-                      </Link>
-                    </td>
-                    <td className="right num usd">{usd8(o.amount)} tUSD8</td>
-                    <td className="right num btc">{sats(o.priceSats)} sats</td>
-                    <td className="right num">{impliedPrice(o.amount, o.priceSats)}</td>
-                    <td className="mono">{short(o.address, 8)}</td>
-                    <td>
-                      <span className={`status ${o.status}`}>{o.status}</span>
-                    </td>
-                  </tr>
-                ))}
+                {offers.map((o) => {
+                  const b = boarding(o);
+                  return (
+                    <tr key={o.id.toString()} className={o.status === "Open" ? "" : "done"}>
+                      <td className="disp no">{o.id.toString().padStart(2, "0")}</td>
+                      <td>
+                        <span className={`disp fare ${o.status === "Open" ? "btc" : ""}`}>{sats(o.priceSats)}</span>
+                        <span className="unit">SATS</span>
+                      </td>
+                      <td>
+                        <span className="disp fare">{usd8(o.amount)}</span>
+                        <span className="unit">tUSD8</span>
+                      </td>
+                      <td className="mono">{impliedPrice(o.amount, o.priceSats)} tUSD8</td>
+                      <td>
+                        <span className="buoy">
+                          <LogoMark size={22} lit={b.lit} />
+                          {b.label}
+                        </span>
+                        <div className="sub">{b.sub}</div>
+                      </td>
+                      <td>
+                        <Link href={`/offer/${o.id}`} className={b.primary ? "btn" : "btn ghost"} aria-label={`${b.cta}, offer ${o.id}`}>
+                          {b.cta}
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
+      </section>
+
+      <section className="stack" aria-labelledby="line" style={{ gap: 28, paddingTop: 24 }}>
+        <h2 id="line">The line</h2>
+        <ol className="line" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          {STOPS.map((s, i) => (
+            <li key={s.title} className={`stop ${s.chain === "Bitcoin" ? "btc" : ""}`}>
+              <span className="stop-dot" aria-hidden="true" />
+              <span className={`label ${s.chain === "Bitcoin" ? "btc" : ""}`}>
+                {i + 1} · {s.chain}
+              </span>
+              <h3>{s.title}</h3>
+              <p>{s.body}</p>
+            </li>
+          ))}
+        </ol>
       </section>
     </main>
   );
