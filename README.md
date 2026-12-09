@@ -1,23 +1,87 @@
 # Lifeboat
 
 **Sell bitcoin for stablecoins on QDay Aevum, with no desk, no bridge and no oracle.**
-A Bitcoin light client runs as a contract on Aevum. It checks your bitcoin payment itself, then releases tUSD8 to you.
+A Bitcoin light client runs as a contract on Aevum. It checks your bitcoin payment itself, then releases tUSD8 to you. Makers can hand the selling to an **ERC-8004 agent** that works inside an on-chain mandate it cannot break.
 
 > Q-Day is the day a quantum computer can forge Bitcoin's ECDSA signatures. Every exposed key becomes a target and everyone heads for the exits at once. Exchanges halt withdrawals, and bridges are multisigs of the same vulnerable keys. Lifeboat is a way off Bitcoin onto a post-quantum chain that trusts nothing but Bitcoin's own proof-of-work.
 
 Built for **Aevum Builder Challenge #1**.
 
+## Is it real?
+
 | | |
 |---|---|
 | Live app | **https://lifeboat-aevum.pages.dev/** (also https://vubui6667.github.io/lifeboat/) |
-| BtcRelay (Aevum testnet) | [`0xA8e04358Fcb14ECfE292f772A9e31F5189a905Fd`](https://explorer-test.qday.info/address/0xA8e04358Fcb14ECfE292f772A9e31F5189a905Fd) (checkpoint: testnet4 block 165,613) |
-| Lifeboat (Aevum testnet) | [`0x024F685603fC93dbd2206879127B789231748EeD`](https://explorer-test.qday.info/address/0x024F685603fC93dbd2206879127B789231748EeD) (deploy block 5,267,041, real tUSD8) |
+| Try it, no wallet | [`/try`](https://lifeboat-aevum.pages.dev/try): runs `BtcRelay.verifyTx` read-only on a real testnet4 payment; "Tamper with the proof" flips one bit and the contract answers false |
+| BtcRelay | [`0xA8e04358…a905Fd`](https://explorer-test.qday.info/address/0xA8e04358Fcb14ECfE292f772A9e31F5189a905Fd) · source verified · checkpoint testnet4 block 165,613, kept at Bitcoin's tip by the keeper |
+| Lifeboat | [`0x024F6856…748EeD`](https://explorer-test.qday.info/address/0x024F685603fC93dbd2206879127B789231748EeD) · source verified · real tUSD8 |
+| Purser (maker smart account) | [`0x7e121462…9e5445`](https://explorer-test.qday.info/address/0x7e1214629095525534df02a45feb9ef9ad9e5445) · source verified · [Agent desk](https://lifeboat-aevum.pages.dev/desk) |
+| The agent | [`0xa9a3ac70…6C4e88`](https://explorer-test.qday.info/address/0xa9a3ac704905Bb445aEec9699F558aDdAc6C4e88), [ERC-8004 identity #1868](https://explorer-test.qday.info/token/0xF45E7f39Caba1d2055f613970575a7e7069636Be/instance/1868) in QDay's own registry ([registration tx](https://explorer-test.qday.info/tx/0x187ff49f094583c150c6a44002c2b19f6192eb844a26506567d8127c372838e9), [agent card](https://lifeboat-aevum.pages.dev/agent.json)) |
 | A real trade | Offer [#1](https://lifeboat-aevum.pages.dev/offer?id=1): 2,001 sats paid on testnet4 in [`90263cf4…b667ec`](https://mempool.space/testnet4/tx/90263cf448f43e6d5f6534c452c6f4696718824ca186006d1531e7153cb667ec) (block 165,635), settled on Aevum by [`0x7c23b8c4…f01d5f`](https://explorer-test.qday.info/tx/0x7c23b8c40f70fc1f314638c1ad7da9c8f9dac5b79ddb13f3fcae4625bcf01d5f): 2 tUSD8 plus the bond released to the taker |
+| An agent offer | Offer [#3](https://lifeboat-aevum.pages.dev/offer?id=3): 1 tUSD8 for 2,081 sats at BTC $48,550, posted by the agent through Purser ([tx](https://explorer-test.qday.info/tx/0x9dcd41908378c8e14b3f90bfeed31e4429ef8a61dcf2abcb3f441d4e39506901)) |
+| Guardrails | 7 attacks on the mandate, each a real refused transaction: [table below](#the-agent-and-its-mandate) |
+| Tests | 45 Foundry tests on real testnet4 data (`make test`) |
 | Demo video | [1 min 50 s, 1080p](https://vubui6667.github.io/lifeboat/demo.mp4) (built with [`video/`](video)) |
 
-> **MetaMask may warn that the site is deceptive.** MetaMask's site scanner (Blockaid) marks every unverified subdomain of free hosts (`*.pages.dev`, `*.github.io`, `*.vercel.app`, `*.netlify.app`) as a wallet drainer, even ones that do not exist yet. It is not about this app's code: the app asks only for EIP-3009 signatures and calls to the two contracts above, whose terms the contracts check. Choose **Connect anyway**, use another wallet such as OKX or Rabby, or run it locally (`make dev`).
+> **MetaMask may warn that the site is deceptive.** MetaMask's site scanner (Blockaid) marks every unverified subdomain of free hosts (`*.pages.dev`, `*.github.io`, `*.vercel.app`, `*.netlify.app`) as a wallet drainer, even ones that do not exist yet. It is not about this app's code: the app asks only for EIP-3009 signatures and calls to the contracts above, whose terms the contracts check. Choose **Connect anyway**, use another wallet such as OKX or Rabby, or run it locally (`make dev`).
 
----
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Bitcoin["Bitcoin testnet4"]
+    BTX["taker's payment<br/>exact sats to the maker's address"]
+    HDR["block headers"]
+  end
+  subgraph Aevum["QDay Aevum testnet"]
+    RELAY["BtcRelay<br/>light client: PoW, retarget,<br/>heaviest chain, Merkle proofs"]
+    BOAT["Lifeboat<br/>offers, reservations,<br/>bonds, claim, expire"]
+    PURSER["Purser<br/>maker smart account,<br/>enforces the mandate"]
+    ID["ERC-8004 identity registry<br/>(QDay)"]
+    TUSD["tUSD8<br/>EIP-3009"]
+  end
+  KEEPER["keeper bot<br/>(GitHub Actions)"] -- "submitHeaders" --> RELAY
+  KEEPER -- "claim(rawTx, proof)" --> BOAT
+  HDR -. "read from mempool.space" .-> KEEPER
+  BTX -. "found by the keeper" .-> KEEPER
+  AGENT["agent bot<br/>prices from mempool.space"] -- "postAsAgent / cancel" --> PURSER
+  OWNER["owner"] -- "grant / revoke / withdraw<br/>approve payout addresses" --> PURSER
+  PURSER -- "createOffer / cancelOffer" --> BOAT
+  PURSER -- "ownerOf(agentId)" --> ID
+  BOAT -- "verifyTx / confirmations" --> RELAY
+  BOAT <-- "lock and pay out" --> TUSD
+  WEB["web app<br/>(static, Cloudflare Pages)"] --> BOAT
+  WEB --> PURSER
+```
+
+Nothing off-chain is trusted. The keeper and the agent only carry data and make choices; the contracts check every header, proof, price and limit themselves.
+
+## The agent and its mandate
+
+A maker who wants to sell around the clock does not have to watch the market. They deploy a **Purser**, a smart account that holds their tUSD8, and grant an agent a mandate. The agent ([`bot/src/agent.ts`](bot/src/agent.ts)) reads the BTC/USD price from mempool.space every two minutes, posts offers at the market plus a 1% spread, reprices offers that drift more than 3% and never touches a reserved one. Purser enforces what the agent may do, whatever it is told or tricked into:
+
+| Control | How Purser enforces it |
+|---|---|
+| Least privilege | The agent can only `postAsAgent` and `cancel` its own offers. Withdrawing, granting and approving addresses are owner-only. |
+| Bitcoin goes only to the owner | Every agent offer must pay a Bitcoin script the owner approved in advance (`addPayouts`), and each is used once. A prompt-injected agent cannot name the attacker's address. |
+| Price floor | `priceSats × 1e6 ≥ minSatsPerToken × amount`, rounded against the agent. |
+| Spend caps | A per-offer limit and a cap on everything committed over the mandate. Fills count against it; cancels give it back. |
+| Session expiry | The mandate ends at `expiresAt` by itself. |
+| Instant revocation | `revoke(agent)`: the next call fails. The owner can still cancel any offer and withdraw everything. The Agent desk page has both buttons for the owner. |
+| Identity | The mandate is tied to the agent's ERC-8004 identity in QDay's registry: if that identity moves to another wallet, the agent's power ends. |
+| Audit trail | Every grant, revoke, post, cancel and withdrawal is an event. The [Agent desk](https://lifeboat-aevum.pages.dev/desk) shows them with every refused call, decoded by the explorer. |
+
+The guardrails, tried for real on Aevum testnet (`pnpm --dir bot desk guardrails`):
+
+| Who | Tries to | Refused with | Transaction |
+|---|---|---|---|
+| agent | send the bitcoin to an address the owner never approved | `PayoutNotAllowed` | [0x327a143d…](https://explorer-test.qday.info/tx/0x327a143db37cd2859b23b46dbd9cd1234995f697abaa6ddde894091616a1a89c) |
+| agent | sell below the owner's price floor | `BelowPriceFloor` | [0x156429f9…](https://explorer-test.qday.info/tx/0x156429f92c7625ebf8572c6bd4ba733226a12353041ba6d74be3545d4b364ff2) |
+| agent | post one offer above its 5 tUSD8 limit | `OverOfferLimit` | [0x25deb8b8…](https://explorer-test.qday.info/tx/0x25deb8b8e8855cf07cf9ac7f48ff7e02e300b519a94b24f265149c33980bdcbb) |
+| agent | withdraw the owner's tUSD8 to itself | `NotOwner` | [0xf35a6950…](https://explorer-test.qday.info/tx/0xf35a6950c92fd12f16261edb75bcafa99ef03a7f24ecff304a1258bcff513d87) |
+| stranger | post with no mandate at all | `NoMandate` | [0x9969cb4b…](https://explorer-test.qday.info/tx/0x9969cb4b56dd12ae7d9ba14da777652a6997b6909c8932aeb32332072e095ec1) |
+| owner | grant a second agent a 1-hour mandate, then revoke it | (allowed) | [grant](https://explorer-test.qday.info/tx/0x0d4f37c015ba256256ff1bd2eaa1d91aeee9ed5b2d010f0dd95aabd885ff8e68), [revoke](https://explorer-test.qday.info/tx/0x74e3a35a0cd455ab850bd77283f3cf7e971639a88c97b15f87a7c9e6b1ccbdbb) |
+| revoked agent | post right after being revoked | `NoMandate` | [0xb843781b…](https://explorer-test.qday.info/tx/0xb843781b511f95d6dcb23173e1a6ff12d7d98d0046098d5b3038f3843ff46d04) |
 
 ## How a trade works
 
@@ -66,10 +130,13 @@ Built for **Aevum Builder Challenge #1**.
 | [`contracts/src/BtcSpv.sol`](contracts/src/BtcSpv.sol) | Header parsing, double SHA-256 (precompile 0x02), compact bits ↔ target, work, retarget (mainnet and testnet4 rules), Merkle proof, segwit transaction parser |
 | [`contracts/src/BtcRelay.sol`](contracts/src/BtcRelay.sol) | The light client: checkpoint, `submitHeaders`, heaviest-chain reorgs, `confirmations`, `verifyTx` |
 | [`contracts/src/Lifeboat.sol`](contracts/src/Lifeboat.sol) | Offers, reservations, bonds, `claim`, `expire`, EIP-3009 gasless maker and taker flows |
-| [`contracts/test/`](contracts/test) | 30 tests on **real testnet4 data**: 3,140 headers across a difficulty retarget, and a real payment with its Merkle proof |
+| [`contracts/src/Purser.sol`](contracts/src/Purser.sol) | The maker's smart account: owner, agent mandates (payout allowlist, price floor, per-offer limit, cap, expiry, revocation, ERC-8004 binding) |
+| [`contracts/test/`](contracts/test) | 45 tests on **real testnet4 data**: 3,140 headers across a difficulty retarget, a real payment with its Merkle proof, and every Purser limit |
 | [`bot/src/keeper.ts`](bot/src/keeper.ts) | The keeper: finds the common ancestor with mempool.space, submits missing headers in batches, settles paid reservations |
+| [`bot/src/agent.ts`](bot/src/agent.ts) | The agent: market price in, offers out, inside its mandate |
+| [`bot/src/desk.ts`](bot/src/desk.ts) | Sets up a Purser (deploy, ERC-8004 registration, payout addresses, mandate) and runs the guardrail attacks |
 | [`packages/aevum/src/bitcoin.ts`](packages/aevum/src/bitcoin.ts) | bech32/bech32m ↔ script, Esplora reads, `findPayment`, `claimArgs` (raw tx + Merkle proof), BIP-21 |
-| [`web/`](web) | Next.js app: offer book, create offer, offer page with a live proof tracker, relay status, gasless relayer API |
+| [`web/`](web) | Next.js app: departures board, create offer, offer page with a live proof tracker and a BIP21 QR code, My trades, Agent desk, Try it (no wallet), relay status, gasless relayer API |
 | [`video/`](video) | The demo video: Remotion composition, voice-over script and screen recorder |
 | [`scripts/checkpoint.py`](scripts/checkpoint.py) | Picks a recent real-difficulty testnet4 block for the relay's checkpoint |
 | [`scripts/gen_fixtures.py`](scripts/gen_fixtures.py) | Builds the test fixture from real testnet4 headers |
@@ -78,7 +145,7 @@ Built for **Aevum Builder Challenge #1**.
 
 ```bash
 make install           # submodules + pnpm packages
-make build test        # compile (Shanghai-checked) and run the 30 contract tests
+make build test        # compile (Shanghai-checked) and run the 45 contract tests
 ```
 
 Local end-to-end on anvil (no funds needed):
@@ -98,12 +165,39 @@ make deploy-aevum KEY_FILE=~/.lifeboat/ops.key
 KEY_FILE=~/.lifeboat/ops.key RELAY=0x… LIFEBOAT=0x… make keeper
 ```
 
-The keeper and the web relayer read their key from a file (`KEY_FILE`, `RELAYER_KEY_FILE`), so it never sits in `.env` or in shell history.
+An agent desk on Aevum testnet (the owner key needs a little tQDAY and some tUSD8 from the [faucet](https://faucet.qday.info/en)):
+
+```bash
+cd bot
+OWNER_KEY_FILE=~/.lifeboat/ops.key pnpm desk setup       # deploy Purser, register the agent (ERC-8004), approve payout addresses, grant
+pnpm desk guardrails                                    # try what the mandate forbids, as real transactions
+KEY_FILE=~/.lifeboat/agent.key PURSER=0x… PURSER_BLOCK=… pnpm agent
+```
+
+Keys are read from files, so they never sit in `.env` or in shell history.
+
+### Environment variables
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `KEY_FILE` | keeper, agent | File holding the bot's test private key |
+| `RELAY`, `LIFEBOAT` | keeper, agent, desk | Contract addresses (defaults: the Aevum testnet deployment) |
+| `RPC_URL` | all bots | Aevum RPC (default `https://rpc-test.qday.info`) |
+| `BITCOIN` | keeper | `testnet4` (default) or `mainnet` |
+| `INTERVAL`, `BATCH`, `ONCE`, `LOOP_MINUTES` | keeper, agent | Round length, headers per transaction, single round, stop after |
+| `PURSER`, `PURSER_BLOCK` | agent | The Purser and its deploy block |
+| `SIZE`, `OFFERS`, `SPREAD`, `REPRICE` | agent | tUSD8 per offer (1), open offers kept (2), markup over the market (0.01), drift that triggers a reprice (0.03) |
+| `OWNER_KEY_FILE`, `AGENT_URI`, `PAYOUTS`, `FUND`, `EXPIRES` | desk | Owner key, ERC-8004 agent card URL, payout addresses to approve, tUSD8 to move in, mandate end |
+| `NEXT_PUBLIC_NETWORKS` | web | `aevum`, `fork`, `local` (comma list; first is the default) |
+| `NEXT_PUBLIC_LIFEBOAT_*`, `NEXT_PUBLIC_RELAY_*`, `NEXT_PUBLIC_PURSER_AEVUM`, `NEXT_PUBLIC_AGENT_AEVUM` | web | Override the deployed addresses |
+| `RELAYER_KEY_FILE`, `NEXT_PUBLIC_RELAYER_URL` | web | Gasless relayer key (server builds only) and its URL (`""` turns it off) |
+| `STATIC_EXPORT`, `BASE_PATH` | web | Build static files, and the path prefix for GitHub Pages |
 
 ### Hosting
 
 - **Web app.** [`deploy-web.yml`](.github/workflows/deploy-web.yml) builds `web/` as static files (`STATIC_EXPORT=1`) on every push and publishes them to Cloudflare Pages (`lifeboat-aevum.pages.dev`) and GitHub Pages (`vubui6667.github.io/lifeboat`, which also serves `demo.mp4` from the release). A static site has no server, so the gasless relayer is off there: wallets pay their own gas and the browser builds the settle proof from mempool.space. Run `web/` with a server (`make dev`, with `RELAYER_KEY_FILE`) to get the gasless flows.
 - **Keeper.** [`keeper.yml`](.github/workflows/keeper.yml) runs the keeper on GitHub Actions in back-to-back runs of about 6 hours, once the repository has a `KEEPER_KEY` secret (a test key with a little tQDAY).
+- **Agent.** [`agent.yml`](.github/workflows/agent.yml) runs the agent the same way with an `AGENT_KEY` secret. A leaked agent key can only do what the mandate allows, and the owner can revoke it.
 
 ### The demo video
 
@@ -125,8 +219,24 @@ npm run render                                            # out/lifeboat-demo-10
 | Chain | QDay Aevum testnet, chain ID `44005`, RPC `https://rpc-test.qday.info` |
 | EVM | **Shanghai**. No `MCOPY`/`TSTORE`. Builds use `evm_version = "shanghai"` and `tools/check-shanghai.mjs` |
 | tUSD8 | `0x456569838f1d43009A91ebA4263147Afd7233483`, 6 decimals, EIP-3009, EIP-712 domain `tUSD8` / `2` |
-| Logs | `eth_getLogs` is capped at 1,000 blocks, so the app reads state through views instead |
+| Logs | `eth_getLogs` is capped at 1,000 blocks, so the app reads state through views, and the Agent desk reads its trail from the explorer's API |
+| ERC-8004 | QDay's identity registry `0xF45E7f39Caba1d2055f613970575a7e7069636Be` (ERC-721 behind an EIP-1967 proxy): `register(string agentURI)` mints the agent's id; Purser checks `ownerOf(agentId)` on every agent call |
+| Explorer | Blockscout at `explorer-test.qday.info`; verify with `forge verify-contract … --verifier blockscout --verifier-url https://explorer-test.qday.info/api/` |
 | Transactions | Legacy (type 0) everywhere: `forge --legacy`, `type: "legacy"` in viem |
+
+## Known constraints
+
+- **SPV security** is bounded by Bitcoin hash power: offers are capped at 1,000 tUSD8 and 5,000 tUSD8 can be reserved at once.
+- **Testnet4** has cheap 20-minute minimum-difficulty blocks and frequent reorgs; confirmations are counted in work, so payments can take longer to count than on mainnet.
+- **Payout addresses** are approved one by one. A maker with many offers approves a batch (the demo approves 12).
+- **The price feed** is mempool.space's BTC/USD. The agent's choices depend on it, but the floor in the mandate bounds the damage of a bad feed.
+- **Live keeper and agent** run on GitHub Actions; if both stop, nothing breaks, settlements and repricing just wait.
+
+## Roadmap and market
+
+- **Who it is for:** holders who need to leave Bitcoin without a custodian; OTC desks and treasuries that want to buy BTC with stablecoins and settle without a bridge; merchants taking BTC and holding tUSD8. Agents let a desk quote 24/7 without a hot wallet that can do anything.
+- **Business model:** a small protocol fee on fills (paid to keepers and the treasury), and hosted Purser desks for makers.
+- **Next:** QDay mainnet at launch with a Bitcoin mainnet relay and a higher confirmation count; payout addresses derived from an xpub instead of a list; post-quantum (ML-DSA) owner keys for Purser once Aevum's PQ accounts ship; several agents per Purser with separate caps; a reputation record of each agent's fills in ERC-8004.
 
 ## Credits and licenses
 
