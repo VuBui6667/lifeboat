@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { LogoMark } from "@/components/Logo";
+import { OfferTable } from "@/components/OfferTable";
 import { RelayStrip } from "@/components/RelayStrip";
-import { impliedPrice, sats, usd8, useContracts, useOffers, type Offer } from "@/lib/lifeboat";
+import { useContracts, useOffers, type Offer } from "@/lib/lifeboat";
 
 const STOPS = [
   { chain: "Aevum", title: "A maker offers a seat", body: "Locks tUSD8 in the contract and names a fare in sats and a Bitcoin address." },
@@ -74,53 +74,7 @@ export default function DeparturesPage() {
             No seats on offer yet. <Link href="/new">Offer the first one.</Link>
           </p>
         ) : (
-          <div className="table-wrap">
-            <table className="board">
-              <thead>
-                <tr>
-                  <th scope="col">NO.</th>
-                  <th scope="col">FARE ON BITCOIN</th>
-                  <th scope="col">YOU LAND WITH</th>
-                  <th scope="col">RATE / BTC</th>
-                  <th scope="col">BOARDING</th>
-                  <th scope="col">
-                    <span className="sr-only">Action</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {offers.map((o) => {
-                  const b = boarding(o);
-                  return (
-                    <tr key={o.id.toString()} className={o.status === "Open" ? "" : "done"}>
-                      <td className="disp no">{o.id.toString().padStart(2, "0")}</td>
-                      <td className="price">
-                        <span className={`disp fare ${o.status === "Open" ? "btc" : ""}`}>{sats(o.priceSats)}</span>
-                        <span className="unit">SATS</span>
-                      </td>
-                      <td data-label="You land with">
-                        <span className="disp fare">{usd8(o.amount)}</span>
-                        <span className="unit">tUSD8</span>
-                      </td>
-                      <td className="mono rate" data-label="Rate / BTC">{impliedPrice(o.amount, o.priceSats)} tUSD8</td>
-                      <td className="state">
-                        <span className="buoy">
-                          <LogoMark size={22} lit={b.lit} />
-                          {b.label}
-                        </span>
-                        <div className="sub">{b.sub}</div>
-                      </td>
-                      <td className="cta">
-                        <Link href={`/offer?id=${o.id}`} className={b.primary ? "btn" : "btn ghost"} aria-label={`${b.cta}, offer ${o.id}`}>
-                          {b.cta}
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <OfferTable rows={offers.map((o) => ({ offer: o, done: o.status !== "Open", ...boarding(o) }))} />
         )}
       </section>
 

@@ -68,16 +68,16 @@ main.shell { padding-block: 40px 96px; display: flex; flex-direction: column; ga
 }
 
 /* ---------- header ---------- */
-.topbar .shell { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; padding-block: 20px; border-bottom: 2px solid var(--ink); }
+.topbar .shell { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding-block: 20px; border-bottom: 2px solid var(--ink); }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
 .brand:hover { color: var(--ink); }
 .brand-mark { display: block; flex: none; }
 .brand-name { font-family: var(--font-display); font-weight: 900; font-size: 30px; line-height: 1; text-transform: uppercase; }
-.nav { display: flex; flex-wrap: wrap; gap: 4px 22px; flex: 1 1 auto; font-weight: 500; }
+.nav { display: flex; flex-wrap: wrap; gap: 4px 20px; flex: 1 1 auto; font-weight: 500; }
 .nav a { color: var(--muted); text-decoration: none; padding-block: 6px; white-space: nowrap; }
 .nav a:hover { color: var(--ink); }
 .nav a[aria-current="page"] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
-.topbar-end { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.topbar-end { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: auto; }
 
 .banner { background: var(--rescue-soft); border-bottom: 1px solid var(--rescue); color: var(--ink); }
 .banner .shell { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; }
@@ -292,3 +292,10 @@ dl.kv dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
 .fare-big.settled { color: var(--ink); }
 .pass-band.void ~ .pass-body .fare-big.settled { color: var(--faint); }
 .addr.struck { text-decoration: line-through; color: var(--faint); }
+
+/* Pay by QR: the BIP21 request beside the wallet link; stacks on phones, where the link is the way in. */
+.pay-qr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; }
+.pay-qr .qr { display: block; border: 1px solid var(--rule); }
+.qr .qr-bg { fill: var(--white); }
+.qr .qr-on { fill: var(--ink); }
+@media (max-width: 480px) { .pay-qr { grid-template-columns: minmax(0, 1fr); justify-items: start; } }

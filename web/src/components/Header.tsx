@@ -30,7 +30,7 @@ export function Header() {
             <span className="brand-name">Lifeboat</span>
           </Link>
           <nav className="nav" aria-label="Main">
-            {links.map((l) => {
+            {(isConnected ? [...links.slice(0, 2), { href: "/mine", label: "My trades" }, ...links.slice(2)] : links).map((l) => {
               const active = l.href === "/" ? pathname === "/" || pathname.startsWith("/offer") : pathname.startsWith(l.href);
               return (
                 <Link key={l.href} href={l.href} aria-current={active ? "page" : undefined}>

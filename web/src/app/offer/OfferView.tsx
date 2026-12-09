@@ -20,6 +20,7 @@ import {
 import { bitcoinNetwork } from "@/lib/env";
 import { explain } from "@/lib/errors";
 import { LogoMark } from "@/components/Logo";
+import { QrCode } from "@/components/QrCode";
 import { impliedPrice, relay, useBitcoinTx, useGasless, sats, short, usd8, useContracts, useOffer, usePayment, useRelayStatus, useSettleTx } from "@/lib/lifeboat";
 
 type StopState = "done" | "now" | "later";
@@ -340,10 +341,20 @@ export function OfferView() {
                       {window.expirable ? " The reservation can be expired, which reopens the offer." : ""}
                     </p>
                   ) : (
-                    isTaker && (
-                      <a className="btn big block" href={bip21(offer.address, reservation.sats)}>
-                        Open in a Bitcoin wallet
-                      </a>
+                    isTaker &&
+                    !p && (
+                      <div className="pay-qr">
+                        <QrCode value={bip21(offer.address, reservation.sats)} label={`Bitcoin payment request: ${sats(reservation.sats)} sats to ${offer.address}`} />
+                        <div className="stack" style={{ gap: 10 }}>
+                          <p className="fine">
+                            Scan with a phone wallet on Bitcoin {bitcoinNetwork}. The address and the exact {sats(reservation.sats)} sats are filled in;
+                            check both before you send.
+                          </p>
+                          <a className="btn big block" href={bip21(offer.address, reservation.sats)}>
+                            Open in a Bitcoin wallet
+                          </a>
+                        </div>
+                      </div>
                     )
                   )}
                   <div className="row">

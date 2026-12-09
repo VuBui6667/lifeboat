@@ -152,6 +152,17 @@ export function useBitcoinTx(txid: string | undefined) {
 /** Aevum's RPC answers eth_getLogs for at most 1,000 blocks, so the settle is found by walking back from the tip. */
 const LOG_RANGE = 1000n;
 const offerFilledEvent = getAbiItem({ abi: lifeboatAbi, name: "OfferFilled" });
+const reservationExpiredEvent = getAbiItem({ abi: lifeboatAbi, name: "ReservationExpired" });
+
+/** Block ranges from the newest back to `floor`, in batches of four the RPC's 1,000-block limit allows, read in parallel. */
+function* logBatches(latest: bigint, floor: bigint) {
+  for (let to = latest; to >= floor; to -= LOG_RANGE * 4n) {
+    yield [0n, 1n, 2n, 3n]
+      .map((k) => to - k * LOG_RANGE)
+      .filter((end) => end >= floor)
+      .map((end) => [end - LOG_RANGE + 1n > floor ? end - LOG_RANGE + 1n : floor, end] as const);
+  }
+}
 
 /** The Aevum transaction that settled a filled offer. */
 export function useSettleTx(id: bigint | undefined, filled: boolean) {
@@ -160,15 +171,10 @@ export function useSettleTx(id: bigint | undefined, filled: boolean) {
   return useQuery({
     queryKey: ["settle-tx", chainId, boat, id?.toString()],
     queryFn: async () => {
-      const latest = await client!.getBlockNumber();
-      const floor = net.deployBlock ?? 0n;
-      for (let to = latest; to >= floor; to -= LOG_RANGE * 4n) {
-        const ranges = [0n, 1n, 2n, 3n].map((k) => to - k * LOG_RANGE).filter((end) => end >= floor);
+      const latest = await client!.getBlockNumber({ cacheTime: 0 }); // a cached height can predate the event just made
+      for (const batch of logBatches(latest, net.deployBlock ?? 0n)) {
         const found = await Promise.all(
-          ranges.map((end) => {
-            const start = end - LOG_RANGE + 1n > floor ? end - LOG_RANGE + 1n : floor;
-            return client!.getLogs({ address: boat, event: offerFilledEvent, args: { id }, fromBlock: start, toBlock: end });
-          }),
+          batch.map(([fromBlock, toBlock]) => client!.getLogs({ address: boat, event: offerFilledEvent, args: { id }, fromBlock, toBlock })),
         );
         const log = found.flat()[0];
         if (log) return log.transactionHash;
@@ -179,6 +185,77 @@ export function useSettleTx(id: bigint | undefined, filled: boolean) {
     staleTime: Infinity,
     retry: 1,
   });
+}
+
+export type Seat =
+  | { kind: "reserved"; offer: Offer; sats: bigint }
+  | { kind: "landed"; offer: Offer }
+  | { kind: "expired"; offer: Offer };
+
+/**
+ * Everything one wallet has done on the board: the offers it made, and the seats it holds or held.
+ * Held seats come from the contract; landed and expired ones from its events, which index the taker.
+ */
+export function useMyTrades(me: Address | undefined) {
+  const { boat, chainId, net } = useContracts();
+  const client = usePublicClient({ chainId });
+  const board = useOffers(500);
+  const reserved = board.offers.filter((o) => o.status === "Reserved");
+  const holds = useReadContracts({
+    contracts: reserved.map((o) => ({ address: boat, abi: lifeboatAbi, functionName: "reservation", args: [o.id], chainId }) as const),
+    query: { enabled: Boolean(boat && me) && reserved.length > 0, refetchInterval: 15_000 },
+  });
+  const history = useQuery({
+    queryKey: ["my-history", chainId, boat, me],
+    queryFn: async () => {
+      const latest = await client!.getBlockNumber({ cacheTime: 0 }); // a cached height can predate the event just made
+      const landed = new Set<bigint>();
+      const expired = new Set<bigint>();
+      for (const batch of logBatches(latest, net.deployBlock ?? 0n)) {
+        const found = await Promise.all(
+          batch.flatMap(([fromBlock, toBlock]) => [
+            client!.getLogs({ address: boat, event: offerFilledEvent, args: { taker: me }, fromBlock, toBlock }),
+            client!.getLogs({ address: boat, event: reservationExpiredEvent, args: { taker: me }, fromBlock, toBlock }),
+          ]),
+        );
+        for (const log of found.flat()) {
+          if (log.args.id === undefined) continue;
+          (log.eventName === "OfferFilled" ? landed : expired).add(log.args.id);
+        }
+      }
+      return { landed, expired };
+    },
+    enabled: Boolean(client && boat && me),
+    refetchInterval: 60_000,
+    retry: 1,
+  });
+
+  const mine = (a: Address) => Boolean(me) && a.toLowerCase() === me!.toLowerCase();
+  const byId = new Map(board.offers.map((o) => [o.id, o]));
+  const seats: Seat[] = [];
+  holds.data?.forEach((r, i) => {
+    const hold = r.result as { taker: Address; sats: bigint } | undefined;
+    if (r.status === "success" && hold && mine(hold.taker)) seats.push({ kind: "reserved", offer: reserved[i], sats: hold.sats });
+  });
+  history.data?.landed.forEach((id) => {
+    const offer = byId.get(id);
+    if (offer) seats.push({ kind: "landed", offer });
+  });
+  history.data?.expired.forEach((id) => {
+    const offer = byId.get(id);
+    // An expired reservation the same wallet later reserved again or landed is shown once, as what it is now.
+    if (offer && !seats.some((s) => s.offer.id === id)) seats.push({ kind: "expired", offer });
+  });
+  seats.sort((a, b) => Number(b.offer.id - a.offer.id));
+
+  return {
+    made: board.offers.filter((o) => mine(o.maker)),
+    seats,
+    isLoading: board.isLoading || (reserved.length > 0 && holds.isLoading),
+    historyLoading: history.isLoading,
+    error: board.error ?? holds.error,
+    historyError: history.error,
+  };
 }
 
 // ---------- formatting ----------
