@@ -4,8 +4,17 @@
 A Bitcoin light client runs as a contract on Aevum. It checks your bitcoin payment itself, then releases tUSD8 to you. Makers can hand the selling to an **ERC-8004 agent** that works inside an on-chain mandate it cannot break.
 
 > Q-Day is the day a quantum computer can forge Bitcoin's ECDSA signatures. Every exposed key becomes a target and everyone heads for the exits at once. Exchanges halt withdrawals, and bridges are multisigs of the same vulnerable keys. Lifeboat is a way off Bitcoin onto a post-quantum chain that trusts nothing but Bitcoin's own proof-of-work.
+>
+> Plainly: Lifeboat's own keys (makers, the agent, Purser's owner) are ordinary ECDSA keys today. Post-quantum owner keys for Purser come once Aevum's post-quantum accounts ship ([roadmap](#roadmap-and-market)).
 
 Built for **Aevum Builder Challenge #1**.
+
+## Judge path (3 minutes, no wallet)
+
+1. **[`/try`](https://lifeboat-aevum.pages.dev/try)**: press **Check on Aevum** to have the BtcRelay contract verify a real testnet4 payment, read-only, then **Tamper with the proof** and watch it answer false.
+2. **[`/desk`](https://lifeboat-aevum.pages.dev/desk)**: the agent's mandate, the offers it posted through Purser, and 7 attacks on the mandate, each a refused transaction you can open.
+3. **[Offer #1's receipt](https://lifeboat-aevum.pages.dev/offer?id=1)**: a Bitcoin payment proven on Aevum and the tUSD8 it released.
+4. **[`/relay`](https://lifeboat-aevum.pages.dev/relay)**: the light client following Bitcoin's tip, header by header.
 
 ## Is it real?
 
@@ -17,13 +26,13 @@ Built for **Aevum Builder Challenge #1**.
 | Lifeboat | [`0x024F6856…748EeD`](https://explorer-test.qday.info/address/0x024F685603fC93dbd2206879127B789231748EeD) · source verified · real tUSD8 |
 | Purser (maker smart account) | [`0x7e121462…9e5445`](https://explorer-test.qday.info/address/0x7e1214629095525534df02a45feb9ef9ad9e5445) · source verified · [Agent desk](https://lifeboat-aevum.pages.dev/desk) |
 | The agent | [`0xa9a3ac70…6C4e88`](https://explorer-test.qday.info/address/0xa9a3ac704905Bb445aEec9699F558aDdAc6C4e88), [ERC-8004 identity #1868](https://explorer-test.qday.info/token/0xF45E7f39Caba1d2055f613970575a7e7069636Be/instance/1868) in QDay's own registry ([registration tx](https://explorer-test.qday.info/tx/0x187ff49f094583c150c6a44002c2b19f6192eb844a26506567d8127c372838e9), [agent card](https://lifeboat-aevum.pages.dev/agent.json)) |
-| A real trade | Offer [#1](https://lifeboat-aevum.pages.dev/offer?id=1): 2,001 sats paid on testnet4 in [`90263cf4…b667ec`](https://mempool.space/testnet4/tx/90263cf448f43e6d5f6534c452c6f4696718824ca186006d1531e7153cb667ec) (block 165,635), settled on Aevum by [`0x7c23b8c4…f01d5f`](https://explorer-test.qday.info/tx/0x7c23b8c40f70fc1f314638c1ad7da9c8f9dac5b79ddb13f3fcae4625bcf01d5f): 2 tUSD8 plus the bond released to the taker |
+| A real trade | Offer [#1](https://lifeboat-aevum.pages.dev/offer?id=1): 2,001 sats paid on testnet4 in [`90263cf4…b667ec`](https://mempool.space/testnet4/tx/90263cf448f43e6d5f6534c452c6f4696718824ca186006d1531e7153cb667ec) (block 165,635), settled on Aevum by [`0x7c23b8c4…f01d5f`](https://explorer-test.qday.info/tx/0x7c23b8c40f70fc1f314638c1ad7da9c8f9dac5b79ddb13f3fcae4625bcf01d5f): 2 tUSD8 plus the bond released to the taker. Our own first test, at a round 2 tUSD8 for 2,000 sats: the maker and the taker are both our deployer address. |
 | An agent offer | Offer [#3](https://lifeboat-aevum.pages.dev/offer?id=3): 1 tUSD8 for 2,081 sats at BTC $48,550, posted by the agent through Purser ([tx](https://explorer-test.qday.info/tx/0x9dcd41908378c8e14b3f90bfeed31e4429ef8a61dcf2abcb3f441d4e39506901)) |
 | Guardrails | 7 attacks on the mandate, each a real refused transaction: [table below](#the-agent-and-its-mandate) |
 | Tests | 45 Foundry tests on real testnet4 data (`make test`) |
 | Demo video | [1 min 50 s, 1080p](https://vubui6667.github.io/lifeboat/demo.mp4) (built with [`video/`](video)) |
 
-> **MetaMask may warn that the site is deceptive.** MetaMask's site scanner (Blockaid) marks every unverified subdomain of free hosts (`*.pages.dev`, `*.github.io`, `*.vercel.app`, `*.netlify.app`) as a wallet drainer, even ones that do not exist yet. It is not about this app's code: the app asks only for EIP-3009 signatures and calls to the contracts above, whose terms the contracts check. Choose **Connect anyway**, use another wallet such as OKX or Rabby, or run it locally (`make dev`).
+> **MetaMask may warn that the site is deceptive.** MetaMask's site scanner (Blockaid) marks every unverified subdomain of free hosts (`*.pages.dev`, `*.github.io`, `*.vercel.app`, `*.netlify.app`) as a wallet drainer, even ones that do not exist yet. It is not about this app's code: the app asks only for EIP-3009 signatures and calls to the contracts above, whose terms the contracts check. The simplest way round it is another wallet such as Rabby or OKX, or running the app locally (`make dev`). Don't click past a wallet's warning unless you have checked the contracts yourself. The no-wallet pages (`/try`, `/desk`, `/relay`) need no wallet at all.
 
 ## Architecture
 
@@ -112,7 +121,7 @@ The guardrails, tried for real on Aevum testnet (`pnpm --dir bot desk guardrails
 
 - **Trusted:** Bitcoin's proof-of-work as checked on-chain, plus one checkpoint block fixed at deploy time.
 - **Not trusted:** the keeper, the gasless relayer and this website. A keeper can be slow but cannot lie (headers are checked) or steal (`claim` always pays the reserving taker).
-- **SPV limit:** a miner with enough hash power could fake confirmations. Offers are capped at 1,000 tUSD8 and the required confirmations are set at deploy time. On testnet4, confirmations are counted in units of the period's real difficulty, so cheap 20-minute minimum-difficulty blocks don't add up to fake depth.
+- **SPV limit:** a miner with enough hash power could fake confirmations. Offers are capped at 1,000 tUSD8 and the required confirmations are set at deploy time. This testnet deployment requires **1 confirmation** so a demo settles within one testnet4 block; a mainnet deployment would require 6 or more. On testnet4, confirmations are counted in units of the period's real difficulty, so cheap 20-minute minimum-difficulty blocks don't add up to fake depth.
 
 ### Edge cases the contracts guard
 

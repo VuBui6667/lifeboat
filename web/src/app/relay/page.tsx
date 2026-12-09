@@ -80,7 +80,7 @@ export default function RelayPage() {
                       </td>
                       <td className="num">
                         {block ? new Date(Number(block.time) * 1000).toLocaleString("en-US", { dateStyle: "short", timeStyle: "short" }) : "…"}
-                        {block && Number(block.time) * 1000 > Date.now() ? <span style={{ color: "var(--muted)" }}> · ahead of the clock</span> : null}
+                        {block && Number(block.time) * 1000 > Date.now() ? <span style={{ color: "var(--muted)" }} title="testnet4 miners may stamp a block up to two hours ahead of real time"> · stamped ahead of the clock</span> : null}
                       </td>
                       <td>
                         {block ? (

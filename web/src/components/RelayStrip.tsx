@@ -9,7 +9,8 @@ const n = (v: number | bigint | undefined, failed = false) => (v !== undefined ?
 /** Testnet4 miners often stamp blocks ahead of the clock, so a header can look "mined in the future". */
 function headerAge(time: number) {
   const minutes = Math.round((Date.now() / 1000 - time) / 60);
-  return minutes >= 0 ? `mined ${minutes} min ago` : `header time ${-minutes} min ahead of the clock`;
+  // A header stamped in the future reads as a bug; say what it is instead of counting minutes into the future.
+  return minutes >= 0 ? `mined ${minutes} min ago` : "mined just now; its header is stamped ahead of the clock, as testnet4 allows";
 }
 
 /** One readout line: Bitcoin's tip next to what the light client on Aevum has verified. */
