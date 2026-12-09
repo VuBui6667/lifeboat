@@ -1,8 +1,8 @@
 {
-  "name": "aevum-starter-kit",
+  "name": "lifeboat",
   "version": "0.1.0",
   "private": true,
-  "description": "Starter kit for building on QDay Aevum testnet: Foundry contracts, a Next.js app and TypeScript examples.",
+  "description": "Lifeboat: sell bitcoin for tUSD8 on QDay Aevum, verified by an on-chain Bitcoin light client. No desk, no bridge, no oracle.",
   "license": "MIT",
   "packageManager": "pnpm@10.8.1",
   "engines": {
@@ -12,8 +12,8 @@
     "dev": "pnpm --filter web dev",
     "build": "pnpm --filter web build",
     "typecheck": "pnpm -r typecheck",
-    "example": "pnpm --filter examples run",
-    "check:shanghai": "node tools/check-shanghai.mjs contracts/out"
+    "check:shanghai": "node tools/check-shanghai.mjs contracts/out",
+    "keeper": "pnpm --filter bot keeper"
   },
   "pnpm": {
     "overrides": {

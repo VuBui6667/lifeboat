@@ -8,9 +8,10 @@ export interface Network {
   /** Short name for the network switcher. */
   label: string;
   chain: Chain;
-  /** Your Checkout on this network, if you deployed one. */
-  checkout?: Address;
-  /** Only scan events from this block onward on the Activity page. */
+  /** Lifeboat and its BtcRelay on this network, if deployed. */
+  lifeboat?: Address;
+  relay?: Address;
+  /** Only scan events from this block onward. */
   deployBlock?: bigint;
   /** Explorer links only make sense on the real testnet. */
   hasExplorer: boolean;
@@ -25,7 +26,8 @@ const all: Record<NetworkKey, Network> = {
     key: "aevum",
     label: "Aevum testnet",
     chain: aevumTestnet,
-    checkout: address(process.env.NEXT_PUBLIC_CHECKOUT_AEVUM),
+    lifeboat: address(process.env.NEXT_PUBLIC_LIFEBOAT_AEVUM),
+    relay: address(process.env.NEXT_PUBLIC_RELAY_AEVUM),
     deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_AEVUM),
     hasExplorer: true,
   },
@@ -33,7 +35,8 @@ const all: Record<NetworkKey, Network> = {
     key: "fork",
     label: "Local fork",
     chain: aevumFork,
-    checkout: address(process.env.NEXT_PUBLIC_CHECKOUT_FORK),
+    lifeboat: address(process.env.NEXT_PUBLIC_LIFEBOAT_FORK),
+    relay: address(process.env.NEXT_PUBLIC_RELAY_FORK),
     deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_FORK),
     hasExplorer: false,
   },
@@ -41,7 +44,8 @@ const all: Record<NetworkKey, Network> = {
     key: "local",
     label: "Local anvil",
     chain: localAnvil,
-    checkout: address(process.env.NEXT_PUBLIC_CHECKOUT_LOCAL),
+    lifeboat: address(process.env.NEXT_PUBLIC_LIFEBOAT_LOCAL),
+    relay: address(process.env.NEXT_PUBLIC_RELAY_LOCAL),
     deployBlock: undefined,
     hasExplorer: false,
   },
@@ -72,4 +76,7 @@ export function networkByKey(key: string | null | undefined): Network | undefine
 export const walletConnectProjectId = process.env.NEXT_PUBLIC_WC_PROJECT_ID || undefined;
 
 /** Where the "Source" links and the clone command on the Docs page point. Override it for a fork or a preview deploy. */
-export const repoUrl = (process.env.NEXT_PUBLIC_REPO_URL?.trim() || "https://github.com/qday-io/aevum-starter-kit").replace(/\.git$|\/+$/g, "");
+export const repoUrl = (process.env.NEXT_PUBLIC_REPO_URL?.trim() || "https://github.com/VuBui6667/lifeboat").replace(/\.git$|\/+$/g, "");
+
+/** The Bitcoin network BtcRelay follows. */
+export const bitcoinNetwork = (process.env.NEXT_PUBLIC_BITCOIN === "mainnet" ? "mainnet" : "testnet4") as "mainnet" | "testnet4";

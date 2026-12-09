@@ -1,5 +1,27 @@
 import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError } from "viem";
 
+/** Lifeboat and BtcRelay revert reasons, in words a user can act on. */
+const LIFEBOAT_ERRORS: Record<string, string> = {
+  OfferTooSmall: "An offer must lock at least 1 tUSD8.",
+  OfferTooLarge: "An offer can lock at most 1,000 tUSD8: that caps what one light-client proof secures.",
+  PriceTooSmall: "The price must be at least 1,000 sats, well above Bitcoin's dust limit.",
+  PriceTooLarge: "That is more bitcoin than will ever exist.",
+  BadScript: "Use a native segwit or taproot address (tb1q… or tb1p…).",
+  ScriptUsed: "That Bitcoin address was already used by an offer. Use a fresh address from your wallet.",
+  NoOffer: "There is no such offer.",
+  NotOpen: "This offer is no longer open.",
+  NotReserved: "This offer has no active reservation.",
+  NotMaker: "Only the maker can cancel this offer.",
+  OwnOffer: "You can't take your own offer.",
+  BookFull: "Too much tUSD8 is reserved right now. Try again later.",
+  RelayStale: "The Bitcoin relay is more than 3 hours behind. Wait for a keeper to catch it up.",
+  OutsideWindow: "The payment was not mined inside the reservation's window.",
+  WrongAmount: "The payment doesn't send the exact amount to the offer's address.",
+  PaymentUsed: "That Bitcoin transaction already settled this offer.",
+  NotConfirmed: "BtcRelay doesn't have enough confirmations for this payment yet.",
+  TooEarly: "The reservation can still be settled. It can only be expired once its window and grace have passed.",
+};
+
 /** Turns wallet / RPC / revert errors into one sentence a user can act on. */
 export function explain(error: unknown): string {
   if (!(error instanceof Error)) return "Something went wrong. Try again.";
@@ -11,8 +33,7 @@ export function explain(error: unknown): string {
     const revert = error.walk((e) => e instanceof ContractFunctionRevertedError);
     if (revert instanceof ContractFunctionRevertedError) {
       const name = revert.data?.errorName;
-      if (name === "AlreadyPaid") return "This order is already paid. Start a new order.";
-      if (name === "ZeroAmount") return "The amount must be more than zero.";
+      if (name && name in LIFEBOAT_ERRORS) return LIFEBOAT_ERRORS[name];
       const reason = revert.reason ?? "";
       if (/invalid signature/i.test(reason)) return "The signature doesn't match this order or amount. Sign again.";
       if (/expired/i.test(reason)) return "Your signature expired before it was submitted. Nothing was charged. Sign again.";
