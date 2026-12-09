@@ -22,12 +22,12 @@ Built for **Aevum Builder Challenge #1**.
 |---|---|
 | Live app | **https://lifeboat-aevum.pages.dev/** (also https://vubui6667.github.io/lifeboat/) |
 | Try it, no wallet | [`/try`](https://lifeboat-aevum.pages.dev/try): runs `BtcRelay.verifyTx` read-only on a real testnet4 payment; "Tamper with the proof" flips one bit and the contract answers false |
-| BtcRelay | [`0xA8e04358…a905Fd`](https://explorer-test.qday.info/address/0xA8e04358Fcb14ECfE292f772A9e31F5189a905Fd) · source verified · checkpoint testnet4 block 165,613, kept at Bitcoin's tip by the keeper |
-| Lifeboat | [`0x024F6856…748EeD`](https://explorer-test.qday.info/address/0x024F685603fC93dbd2206879127B789231748EeD) · source verified · real tUSD8 |
-| Purser (maker smart account) | [`0x7e121462…9e5445`](https://explorer-test.qday.info/address/0x7e1214629095525534df02a45feb9ef9ad9e5445) · source verified · [Agent desk](https://lifeboat-aevum.pages.dev/desk) |
+| BtcRelay | [`0x7311208D…a1feA`](https://explorer-test.qday.info/address/0x7311208D068DB4ca61946E120C047D65508a1feA) · source verified · checkpoint testnet4 block 165,683, kept at Bitcoin's tip by the keeper |
+| Lifeboat | [`0x01c3e20d…17954`](https://explorer-test.qday.info/address/0x01c3e20dd144aCAde095048BfcA6e57C8Da17954) · source verified · real tUSD8 |
+| Purser (maker smart account) | [`0x57f110de…1ba99`](https://explorer-test.qday.info/address/0x57f110deced4d065d453f9b84c049a12c7d1ba99) · source verified · [Agent desk](https://lifeboat-aevum.pages.dev/desk) |
 | The agent | [`0xa9a3ac70…6C4e88`](https://explorer-test.qday.info/address/0xa9a3ac704905Bb445aEec9699F558aDdAc6C4e88), [ERC-8004 identity #1868](https://explorer-test.qday.info/token/0xF45E7f39Caba1d2055f613970575a7e7069636Be/instance/1868) in QDay's own registry ([registration tx](https://explorer-test.qday.info/tx/0x187ff49f094583c150c6a44002c2b19f6192eb844a26506567d8127c372838e9), [agent card](https://lifeboat-aevum.pages.dev/agent.json)) |
-| A real trade | Offer [#1](https://lifeboat-aevum.pages.dev/offer?id=1): 2,001 sats paid on testnet4 in [`90263cf4…b667ec`](https://mempool.space/testnet4/tx/90263cf448f43e6d5f6534c452c6f4696718824ca186006d1531e7153cb667ec) (block 165,635), settled on Aevum by [`0x7c23b8c4…f01d5f`](https://explorer-test.qday.info/tx/0x7c23b8c40f70fc1f314638c1ad7da9c8f9dac5b79ddb13f3fcae4625bcf01d5f): 2 tUSD8 plus the bond released to the taker. Our own first test, at a round 2 tUSD8 for 2,000 sats: the maker and the taker are both our deployer address. |
-| An agent offer | Offer [#3](https://lifeboat-aevum.pages.dev/offer?id=3): 1 tUSD8 for 2,081 sats at BTC $48,550, posted by the agent through Purser ([tx](https://explorer-test.qday.info/tx/0x9dcd41908378c8e14b3f90bfeed31e4429ef8a61dcf2abcb3f441d4e39506901)) |
+| A real trade | Offer [#1](https://lifeboat-aevum.pages.dev/offer?id=1), posted by the agent through Purser, reserved by a separate taker wallet ([`0xcE78051e…a0975b`](https://explorer-test.qday.info/address/0xcE78051eF2c664778d06BA921dB201Bf8Da0975b)): 1,998 sats paid on testnet4 in [`09c269d3…74dbd3`](https://mempool.space/testnet4/tx/09c269d304cc9a3525eea4ce423e264dc00a832b39e2e7a41dbd14643274dbd3) (block 165,694), settled on Aevum by the keeper in [`0x374f45d6…bd1712e`](https://explorer-test.qday.info/tx/0x374f45d6f1e1c0916a228f41a8c53f553c55c4235ec40c5a0932ad524bd1712e): 1 tUSD8 plus the bond released to the taker |
+| An agent offer | Offer [#2](https://lifeboat-aevum.pages.dev/offer?id=2): 1 tUSD8 for 1,997 sats at BTC $50,585, posted by the agent through Purser ([tx](https://explorer-test.qday.info/tx/0x5baeb05437b5d452c51e6d8897c9ff2617126180d63e2da3c9cf46ba485cbbd5)) |
 | Guardrails | 7 attacks on the mandate, each a real refused transaction: [table below](#the-agent-and-its-mandate) |
 | Tests | 45 Foundry tests on real testnet4 data (`make test`) |
 | Demo video | [1 min 50 s, 1080p](https://vubui6667.github.io/lifeboat/demo.mp4) (built with [`video/`](video)) |
@@ -84,13 +84,13 @@ The guardrails, tried for real on Aevum testnet (`pnpm --dir bot desk guardrails
 
 | Who | Tries to | Refused with | Transaction |
 |---|---|---|---|
-| agent | send the bitcoin to an address the owner never approved | `PayoutNotAllowed` | [0x327a143d…](https://explorer-test.qday.info/tx/0x327a143db37cd2859b23b46dbd9cd1234995f697abaa6ddde894091616a1a89c) |
-| agent | sell below the owner's price floor | `BelowPriceFloor` | [0x156429f9…](https://explorer-test.qday.info/tx/0x156429f92c7625ebf8572c6bd4ba733226a12353041ba6d74be3545d4b364ff2) |
-| agent | post one offer above its 5 tUSD8 limit | `OverOfferLimit` | [0x25deb8b8…](https://explorer-test.qday.info/tx/0x25deb8b8e8855cf07cf9ac7f48ff7e02e300b519a94b24f265149c33980bdcbb) |
-| agent | withdraw the owner's tUSD8 to itself | `NotOwner` | [0xf35a6950…](https://explorer-test.qday.info/tx/0xf35a6950c92fd12f16261edb75bcafa99ef03a7f24ecff304a1258bcff513d87) |
-| stranger | post with no mandate at all | `NoMandate` | [0x9969cb4b…](https://explorer-test.qday.info/tx/0x9969cb4b56dd12ae7d9ba14da777652a6997b6909c8932aeb32332072e095ec1) |
-| owner | grant a second agent a 1-hour mandate, then revoke it | (allowed) | [grant](https://explorer-test.qday.info/tx/0x0d4f37c015ba256256ff1bd2eaa1d91aeee9ed5b2d010f0dd95aabd885ff8e68), [revoke](https://explorer-test.qday.info/tx/0x74e3a35a0cd455ab850bd77283f3cf7e971639a88c97b15f87a7c9e6b1ccbdbb) |
-| revoked agent | post right after being revoked | `NoMandate` | [0xb843781b…](https://explorer-test.qday.info/tx/0xb843781b511f95d6dcb23173e1a6ff12d7d98d0046098d5b3038f3843ff46d04) |
+| agent | send the bitcoin to an address the owner never approved | `PayoutNotAllowed` | [0xb2e239d3…](https://explorer-test.qday.info/tx/0xb2e239d37150901924abf323f2ec48982a079965f16eaaf3399f8b3916397f2c) |
+| agent | sell below the owner's price floor | `BelowPriceFloor` | [0xf38f0c1e…](https://explorer-test.qday.info/tx/0xf38f0c1e7bd8090a090aa0f2385e7cfca46c66064816e09948f10eccbf18471e) |
+| agent | post one offer above its 5 tUSD8 limit | `OverOfferLimit` | [0x8b42b684…](https://explorer-test.qday.info/tx/0x8b42b6841f9a59aa007cd6f51b6716aaab20d51501b1c0be8dc1c69e11158f4a) |
+| agent | withdraw the owner's tUSD8 to itself | `NotOwner` | [0x6d0157ee…](https://explorer-test.qday.info/tx/0x6d0157ee15baf4ebf7773b03063122be81c70132586aedf6603e2454e8463b6b) |
+| stranger | post with no mandate at all | `NoMandate` | [0xb9fd0a3a…](https://explorer-test.qday.info/tx/0xb9fd0a3acc8038518bae872d8e59ad8ad43f7b827bc328dcc140dd280ed14b9d) |
+| owner | grant a second agent a 1-hour mandate, then revoke it | (allowed) | [grant](https://explorer-test.qday.info/tx/0x5fa5c0a108bd146ef8aabc9264ff4b30d51545dd4be12b92e06bbfaeda2c0ac0), [revoke](https://explorer-test.qday.info/tx/0xd9b525700f81a5b21384c969929a5b60536f3c0c0b9f4863de3f4f4ccf39d4d4) |
+| revoked agent | post right after being revoked | `NoMandate` | [0x6a0f134c…](https://explorer-test.qday.info/tx/0x6a0f134c53272cf56076d37c62cb94d2b1a028736010b1870dca5c308c2e9cc4) |
 
 ## How a trade works
 
