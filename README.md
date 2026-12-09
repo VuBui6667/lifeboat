@@ -9,10 +9,10 @@ Built for **Aevum Builder Challenge #1**.
 
 | | |
 |---|---|
-| Live app | _added after deployment_ |
+| Live app | **https://lifeboat-aevum.pages.dev/** (also https://vubui6667.github.io/lifeboat/) |
 | BtcRelay (Aevum testnet) | [`0xA8e04358Fcb14ECfE292f772A9e31F5189a905Fd`](https://explorer-test.qday.info/address/0xA8e04358Fcb14ECfE292f772A9e31F5189a905Fd) (checkpoint: testnet4 block 165,613) |
 | Lifeboat (Aevum testnet) | [`0x024F685603fC93dbd2206879127B789231748EeD`](https://explorer-test.qday.info/address/0x024F685603fC93dbd2206879127B789231748EeD) (deploy block 5,267,041, real tUSD8) |
-| Demo video | _added after upload_ (about 1 min 50 s; rebuild it with [`video/`](video)) |
+| Demo video | [1 min 50 s, 1080p](https://vubui6667.github.io/lifeboat/demo.mp4) (built with [`video/`](video)) |
 
 ---
 
@@ -96,6 +96,11 @@ KEY_FILE=~/.lifeboat/ops.key RELAY=0x… LIFEBOAT=0x… make keeper
 ```
 
 The keeper and the web relayer read their key from a file (`KEY_FILE`, `RELAYER_KEY_FILE`), so it never sits in `.env` or in shell history.
+
+### Hosting
+
+- **Web app.** [`deploy-web.yml`](.github/workflows/deploy-web.yml) builds `web/` as static files (`STATIC_EXPORT=1`) on every push and publishes them to Cloudflare Pages (`lifeboat-aevum.pages.dev`) and GitHub Pages (`vubui6667.github.io/lifeboat`, which also serves `demo.mp4` from the release). A static site has no server, so the gasless relayer is off there: wallets pay their own gas and the browser builds the settle proof from mempool.space. Run `web/` with a server (`make dev`, with `RELAYER_KEY_FILE`) to get the gasless flows.
+- **Keeper.** [`keeper.yml`](.github/workflows/keeper.yml) runs the keeper on GitHub Actions in back-to-back runs of about 6 hours, once the repository has a `KEEPER_KEY` secret (a test key with a little tQDAY).
 
 ### The demo video
 

@@ -108,7 +108,7 @@ export default function DeparturesPage() {
                         <div className="sub">{b.sub}</div>
                       </td>
                       <td>
-                        <Link href={`/offer/${o.id}`} className={b.primary ? "btn" : "btn ghost"} aria-label={`${b.cta}, offer ${o.id}`}>
+                        <Link href={`/offer?id=${o.id}`} className={b.primary ? "btn" : "btn ghost"} aria-label={`${b.cta}, offer ${o.id}`}>
                           {b.cta}
                         </Link>
                       </td>

@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { use, useState } from "react";
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import type { Address, Hex } from "viem";
 import { useAccount, usePublicClient, useReadContract, useSignTypedData, useWriteContract } from "wagmi";
 import {
   authorizationWindow,
   bip21,
   btcRelayAbi,
+  claimArgs,
   erc20Abi,
   explorerFor,
   lifeboatAbi,
@@ -53,8 +55,9 @@ function Copy({ text, label = "Copy" }: { text: string; label?: string }) {
   );
 }
 
-export default function OfferPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id: raw } = use(params);
+/** One offer, at /offer?id=N (a query, not a path segment, so the app can be served as static files). */
+export function OfferView() {
+  const raw = useSearchParams().get("id") ?? "";
   const id = /^\d+$/.test(raw) ? BigInt(raw) : undefined;
   const { boat, relay: relayAddress, chainId, net } = useContracts();
   const gasless = useGasless();
@@ -119,9 +122,20 @@ export default function OfferPage({ params }: { params: Promise<{ id: string }> 
       return writeContractAsync({ address: boat!, abi: lifeboatAbi, functionName: "reserve", args: [id!], chainId, type: "legacy" });
     });
 
+  // With a relayer the server builds the proof and pays the gas; without one (the static site) the
+  // browser builds it from mempool.space and the connected wallet sends the claim. Either way the
+  // contract pays only the taker.
   const settle = () =>
     run("Building the Merkle proof…", async () => {
-      const { hash } = await relay({ action: "claim", chainId, id: id! });
+      let hash: Hex;
+      if (gasless) {
+        hash = (await relay({ action: "claim", chainId, id: id! })).hash;
+      } else {
+        if (!p?.txid) throw new Error("No Bitcoin payment found yet.");
+        const a = await claimArgs(bitcoinNetwork, p.txid);
+        setBusy("Send the claim from your wallet…");
+        hash = await writeContractAsync({ address: boat!, abi: lifeboatAbi, functionName: "claim", args: [id!, a.rawTx, a.height, a.siblings, a.index], chainId, type: "legacy" });
+      }
       setNote("Settled: the tUSD8 and the bond went to the taker.");
       return hash;
     });
@@ -271,7 +285,7 @@ export default function OfferPage({ params }: { params: Promise<{ id: string }> 
                     </a>
                   )}
                   <div className="row">
-                    <button type="button" className={isTaker ? "btn ghost" : "btn"} disabled={Boolean(busy) || !verified} onClick={settle}>
+                    <button type="button" className={isTaker ? "btn ghost" : "btn"} disabled={Boolean(busy) || !verified || (!gasless && !isConnected)} onClick={settle}>
                       {busy ?? "Settle now"}
                     </button>
                     {window?.expirable && (

@@ -77,7 +77,7 @@ export default function NewOfferPage() {
       const { hash } = await relay({ action: "offer", chainId, maker, amount: amountUnits, priceSats, script, validAfter, validBefore, signature });
       setBusy("Waiting for Aevum…");
       const id = await idFromReceipt(hash);
-      router.push(id ? `/offer/${id}` : "/");
+      router.push(id ? `/offer?id=${id}` : "/");
     } catch (e) {
       setError(explain(e));
       setBusy(null);
@@ -95,7 +95,7 @@ export default function NewOfferPage() {
       const hash = await writeContractAsync({ address: boat, abi: lifeboatAbi, functionName: "createOffer", args: [amountUnits!, priceSats!, script!], chainId, type: "legacy" });
       setBusy("Waiting for Aevum…");
       const id = await idFromReceipt(hash);
-      router.push(id ? `/offer/${id}` : "/");
+      router.push(id ? `/offer?id=${id}` : "/");
     } catch (e) {
       setError(explain(e));
       setBusy(null);

@@ -142,9 +142,16 @@ export const short = (s: string, n = 6) => (s.length > 2 * n + 3 ? `${s.slice(0,
 export const impliedPrice = (amount: bigint, priceSats: bigint) =>
   priceSats === 0n ? "…" : (Number(formatUnits(amount, TUSD8_DECIMALS)) / (Number(priceSats) / 1e8)).toLocaleString("en-US", { maximumFractionDigits: 0 });
 
-/** POST to the app's gasless relayer. */
+/**
+ * Where the gasless relayer answers: this app's own /api/relay by default. The static build (GitHub
+ * and Cloudflare Pages) has no server, so it sets NEXT_PUBLIC_RELAYER_URL to empty or to a relayer
+ * hosted elsewhere.
+ */
+const RELAYER_URL = process.env.NEXT_PUBLIC_RELAYER_URL ?? "/api/relay";
+
+/** POST to the gasless relayer. */
 export async function relay(body: Record<string, unknown>): Promise<{ hash: Hex }> {
-  const res = await fetch("/api/relay", {
+  const res = await fetch(RELAYER_URL, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body, (_, v) => (typeof v === "bigint" ? v.toString() : v)),
@@ -159,7 +166,8 @@ export function useGasless() {
   const { chainId } = useContracts();
   const q = useQuery({
     queryKey: ["gasless", chainId],
-    queryFn: async () => ((await (await fetch(`/api/relay?chainId=${chainId}`)).json()) as { enabled: boolean }).enabled,
+    queryFn: async () =>
+      RELAYER_URL ? ((await (await fetch(`${RELAYER_URL}?chainId=${chainId}`)).json()) as { enabled: boolean }).enabled : false,
     staleTime: 60_000,
   });
   return q.data === true;

@@ -1,0 +1,83 @@
+# Builds web/ as static files and publishes it twice:
+#   https://lifeboat-aevum.pages.dev/        Cloudflare Pages, the main address (needs CLOUDFLARE_API_TOKEN)
+#   https://vubui6667.github.io/lifeboat/  GitHub Pages (gh-pages branch), which also serves demo.mp4
+# A static site has no server, so the gasless relayer is off there: wallets pay their own gas, and
+# the keeper (keeper.yml) settles paid reservations.
+name: Deploy web app
+
+on:
+  push:
+    branches: [lifeboat]
+    paths: ["web/**", "packages/**", "pnpm-lock.yaml", ".github/workflows/deploy-web.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pages: write
+
+env:
+  STATIC_EXPORT: "1"
+  NEXT_PUBLIC_NETWORKS: aevum
+  NEXT_PUBLIC_RELAYER_URL: ""
+  VIDEO_TAG: demo-video-2026-12-09
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # Route handlers can't be exported as files; the relayer only exists where a server runs.
+      - run: rm -rf web/src/app/api
+
+      - name: Build for Cloudflare Pages (site root)
+        working-directory: web
+        run: pnpm exec next build && mv out ../site-root
+
+      - name: Build for GitHub Pages (/lifeboat)
+        working-directory: web
+        env:
+          BASE_PATH: /lifeboat
+        run: pnpm exec next build && mv out ../site-gh
+
+      # The main address. Cloudflare Pages takes files up to 25 MB, so it gets no video.
+      - name: Publish to Cloudflare Pages
+        continue-on-error: true # a Cloudflare problem must not stop the GitHub Pages deploy below
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: f75fc012ff844e57f3b61064b220baf4
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "No CLOUDFLARE_API_TOKEN secret; skipping"; exit 0; fi
+          npx --yes wrangler@4.170.0 pages deploy site-root --project-name lifeboat-aevum --branch main --commit-dirty=true
+
+      # DoraHacks counts a demo video only from YouTube, Vimeo, Loom or a direct .mp4 that is not on
+      # github.com, so the release asset is also served from Pages as demo.mp4.
+      - name: Add the demo video
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$VIDEO_TAG" --repo "${GITHUB_REPOSITORY}" --pattern lifeboat-demo-1080p.mp4 --output site-gh/demo.mp4 || echo "No video release yet"
+
+      - name: Publish to gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd site-gh
+          touch .nojekyll
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Deploy web app from ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+          # A push made with the workflow token may not start a Pages build by itself.
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" > /dev/null || true

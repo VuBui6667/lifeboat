@@ -1,0 +1,60 @@
+# Runs the Lifeboat keeper: keeps BtcRelay on Aevum at Bitcoin testnet4's tip and settles paid
+# reservations. GitHub's cron is unreliable, so each run loops for most of the 6-hour job limit,
+# a round every minute, then dispatches the next run itself; the cron restarts the chain if it
+# ever breaks, and the concurrency group keeps one run active and one waiting.
+#
+# Needs the repository secret KEEPER_KEY: a test key holding a little tQDAY for gas. The keeper
+# can be slow but cannot lie or steal: the contracts check every header and proof themselves.
+name: Keeper
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      loop_minutes:
+        description: "How long this run keeps going before it hands over to the next one"
+        default: "340"
+
+concurrency:
+  group: keeper
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write # to dispatch the next run
+
+jobs:
+  keeper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter bot...
+
+      - name: Run the keeper
+        env:
+          KEEPER_KEY: ${{ secrets.KEEPER_KEY }}
+          RELAY: "0xA8e04358Fcb14ECfE292f772A9e31F5189a905Fd"
+          LIFEBOAT: "0x024F685603fC93dbd2206879127B789231748EeD"
+          BITCOIN: testnet4
+          LOOP_MINUTES: ${{ inputs.loop_minutes || '340' }}
+        run: |
+          if [ -z "$KEEPER_KEY" ]; then echo "No KEEPER_KEY secret; nothing to do"; exit 0; fi
+          umask 077
+          printf '%s' "$KEEPER_KEY" > "$RUNNER_TEMP/keeper.key"
+          cd bot && KEY_FILE="$RUNNER_TEMP/keeper.key" pnpm exec tsx src/keeper.ts
+
+      - name: Hand over to the next run
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEPER_KEY: ${{ secrets.KEEPER_KEY }}
+        run: |
+          if [ -z "$KEEPER_KEY" ]; then exit 0; fi # no key, no chain of runs
+          gh workflow run keeper.yml --repo "${GITHUB_REPOSITORY}" --ref "${GITHUB_REF_NAME}"

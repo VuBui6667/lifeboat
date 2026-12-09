@@ -10,7 +10,8 @@
 //
 // Env: KEY_FILE (file holding a test private key; never put the key itself in .env),
 //      RELAY, LIFEBOAT, RPC_URL (default Aevum testnet), BITCOIN (testnet4),
-//      INTERVAL (seconds, default 60), BATCH (headers per transaction, default 40), ONCE=1.
+//      INTERVAL (seconds, default 60), BATCH (headers per transaction, default 40), ONCE=1,
+//      LOOP_MINUTES (stop after this long; GitHub Actions runs it in back-to-back jobs).
 import { readFileSync } from "node:fs";
 import {
   BaseError,
@@ -55,6 +56,7 @@ const NETWORK = env("BITCOIN", "testnet4") as BitcoinNetwork;
 const INTERVAL = Number(env("INTERVAL", "60")) * 1000;
 const BATCH = Number(env("BATCH", "40"));
 const MAX_PER_ROUND = 400; // headers per round, so one round never runs for long
+const LOOP_UNTIL = process.env.LOOP_MINUTES ? Date.now() + Number(process.env.LOOP_MINUTES) * 60_000 : 0;
 const ROUND_TIMEOUT = 5 * 60_000; // a round that takes longer is abandoned and retried next interval
 const rpcUrl = env("RPC_URL", aevumTestnet.rpcUrls.default.http[0]);
 
@@ -168,5 +170,6 @@ for (;;) {
     }
   }
   if (process.env.ONCE) break;
+  if (LOOP_UNTIL && Date.now() + INTERVAL > LOOP_UNTIL) break;
   await new Promise((r) => setTimeout(r, INTERVAL));
 }
