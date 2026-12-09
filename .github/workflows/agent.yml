@@ -40,9 +40,9 @@ jobs:
       - name: Run the agent
         env:
           AGENT_KEY: ${{ secrets.AGENT_KEY }}
-          PURSER: "0x7e1214629095525534df02a45feb9ef9ad9e5445"
-          PURSER_BLOCK: "5279781"
-          LIFEBOAT: "0x024F685603fC93dbd2206879127B789231748EeD"
+          PURSER: "0x57f110deced4d065d453f9b84c049a12c7d1ba99"
+          PURSER_BLOCK: "5294712"
+          LIFEBOAT: "0x01c3e20dd144aCAde095048BfcA6e57C8Da17954"
           LOOP_MINUTES: ${{ inputs.loop_minutes || '340' }}
         run: |
           if [ -z "$AGENT_KEY" ]; then echo "No AGENT_KEY secret; nothing to do"; exit 0; fi

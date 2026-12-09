@@ -40,8 +40,8 @@ jobs:
       - name: Run the keeper
         env:
           KEEPER_KEY: ${{ secrets.KEEPER_KEY }}
-          RELAY: "0xA8e04358Fcb14ECfE292f772A9e31F5189a905Fd"
-          LIFEBOAT: "0x024F685603fC93dbd2206879127B789231748EeD"
+          RELAY: "0x7311208D068DB4ca61946E120C047D65508a1feA"
+          LIFEBOAT: "0x01c3e20dd144aCAde095048BfcA6e57C8Da17954"
           BITCOIN: testnet4
           LOOP_MINUTES: ${{ inputs.loop_minutes || '340' }}
         run: |

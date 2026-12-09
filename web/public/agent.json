@@ -6,7 +6,7 @@
   "endpoints": [
     { "name": "web", "endpoint": "https://lifeboat-aevum.pages.dev/desk" },
     { "name": "agentWallet", "endpoint": "eip155:44005:0xa9a3ac704905Bb445aEec9699F558aDdAc6C4e88" },
-    { "name": "smartAccount", "endpoint": "eip155:44005:0x7e1214629095525534df02a45feb9ef9ad9e5445" },
+    { "name": "smartAccount", "endpoint": "eip155:44005:0x57f110deced4d065d453f9b84c049a12c7d1ba99" },
     { "name": "source", "endpoint": "https://github.com/VuBui6667/lifeboat/blob/lifeboat/bot/src/agent.ts" }
   ],
   "registrations": [

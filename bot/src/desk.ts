@@ -28,7 +28,7 @@ import {
 } from "@aevum-kit/aevum";
 import { client, keyDir, keyFile, log, p2wpkh, readKey, send, sendRefused, walletFor } from "./wallet";
 
-const LIFEBOAT = (process.env.LIFEBOAT ?? "0x024F685603fC93dbd2206879127B789231748EeD") as Address;
+const LIFEBOAT = (process.env.LIFEBOAT ?? "0x01c3e20dd144aCAde095048BfcA6e57C8Da17954") as Address;
 const AGENT_URI = process.env.AGENT_URI ?? "https://lifeboat-aevum.pages.dev/agent.json";
 const PAYOUTS = Number(process.env.PAYOUTS ?? 12);
 const EXPIRES = BigInt(Math.floor(new Date(process.env.EXPIRES ?? "2026-12-20T00:00:00Z").getTime() / 1000));

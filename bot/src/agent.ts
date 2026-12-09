@@ -24,7 +24,7 @@ const env = (name: string, fallback?: string) => {
   return v;
 };
 const PURSER = env("PURSER") as Address;
-const LIFEBOAT = env("LIFEBOAT", "0x024F685603fC93dbd2206879127B789231748EeD") as Address;
+const LIFEBOAT = env("LIFEBOAT", "0x01c3e20dd144aCAde095048BfcA6e57C8Da17954") as Address;
 const SIZE = BigInt(Math.round(Number(env("SIZE", "1")) * 1e6));
 const OFFERS = Number(env("OFFERS", "2"));
 const SPREAD = Number(env("SPREAD", "0.01"));

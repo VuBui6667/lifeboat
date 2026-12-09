@@ -30,11 +30,11 @@ const all: Record<NetworkKey, Network> = {
     label: "Aevum testnet",
     chain: aevumTestnet,
     // The public deployment; override with env vars for your own.
-    lifeboat: address(process.env.NEXT_PUBLIC_LIFEBOAT_AEVUM) ?? "0x024F685603fC93dbd2206879127B789231748EeD",
-    relay: address(process.env.NEXT_PUBLIC_RELAY_AEVUM) ?? "0xA8e04358Fcb14ECfE292f772A9e31F5189a905Fd",
-    deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_AEVUM) ?? 5267041n,
+    lifeboat: address(process.env.NEXT_PUBLIC_LIFEBOAT_AEVUM) ?? "0x01c3e20dd144aCAde095048BfcA6e57C8Da17954",
+    relay: address(process.env.NEXT_PUBLIC_RELAY_AEVUM) ?? "0x7311208D068DB4ca61946E120C047D65508a1feA",
+    deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_AEVUM) ?? 5294587n,
     hasExplorer: true,
-    purser: address(process.env.NEXT_PUBLIC_PURSER_AEVUM) ?? "0x7e1214629095525534df02a45feb9ef9ad9e5445",
+    purser: address(process.env.NEXT_PUBLIC_PURSER_AEVUM) ?? "0x57f110deced4d065d453f9b84c049a12c7d1ba99",
     agent: address(process.env.NEXT_PUBLIC_AGENT_AEVUM) ?? "0xa9a3ac704905Bb445aEec9699F558aDdAc6C4e88",
   },
   fork: {
