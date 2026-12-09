@@ -15,6 +15,9 @@ export interface Network {
   deployBlock?: bigint;
   /** Explorer links only make sense on the real testnet. */
   hasExplorer: boolean;
+  /** The demo maker's Purser (smart account) and the agent selling through it, if deployed. */
+  purser?: Address;
+  agent?: Address;
 }
 
 const address = (v: string | undefined): Address | undefined => (v && isAddress(v.trim()) ? (v.trim() as Address) : undefined);
@@ -31,6 +34,8 @@ const all: Record<NetworkKey, Network> = {
     relay: address(process.env.NEXT_PUBLIC_RELAY_AEVUM) ?? "0xA8e04358Fcb14ECfE292f772A9e31F5189a905Fd",
     deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_AEVUM) ?? 5267041n,
     hasExplorer: true,
+    purser: address(process.env.NEXT_PUBLIC_PURSER_AEVUM) ?? "0x7e1214629095525534df02a45feb9ef9ad9e5445",
+    agent: address(process.env.NEXT_PUBLIC_AGENT_AEVUM) ?? "0xa9a3ac704905Bb445aEec9699F558aDdAc6C4e88",
   },
   fork: {
     key: "fork",

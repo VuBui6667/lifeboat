@@ -11,6 +11,7 @@ import { useNetwork } from "@/lib/network";
 const links = [
   { href: "/", label: "Departures" },
   { href: "/new", label: "Offer a seat" },
+  { href: "/desk", label: "Agent desk" },
   { href: "/relay", label: "Light client" },
   { href: "/how", label: "How it works" },
 ];

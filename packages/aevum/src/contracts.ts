@@ -25,3 +25,19 @@ export const eip3009Abi = parseAbi([
   "function transferWithAuthorization(address from, address to, uint256 value, uint256 validAfter, uint256 validBefore, bytes32 nonce, uint8 v, bytes32 r, bytes32 s)",
   "function receiveWithAuthorization(address from, address to, uint256 value, uint256 validAfter, uint256 validBefore, bytes32 nonce, uint8 v, bytes32 r, bytes32 s)",
 ]);
+
+/**
+ * QDay's ERC-8004 agent identity registry on Aevum testnet (an ERC-721 of agents, behind an
+ * EIP-1967 proxy). Only the calls Lifeboat uses; the function selectors match its live traffic.
+ */
+export const AGENT_IDENTITY_ADDRESS: Address = "0xF45E7f39Caba1d2055f613970575a7e7069636Be";
+
+export const agentIdentityAbi = parseAbi([
+  "function register(string agentURI) returns (uint256 agentId)",
+  "function setAgentURI(uint256 agentId, string agentURI)",
+  "function ownerOf(uint256 agentId) view returns (address)",
+  "function tokenURI(uint256 agentId) view returns (string)",
+  "function getAgentWallet(uint256 agentId) view returns (address)",
+  "function balanceOf(address owner) view returns (uint256)",
+  "event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)",
+]);
