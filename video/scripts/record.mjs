@@ -97,11 +97,11 @@ const SCENES = {
     await pause(5600)
   },
   async pass(page, rec) {
-    await page.goto(`${APP}/offer/1`)
-    await page.getByText(/Boarding pass · seat 01/i).waitFor({ timeout: 60000 })
+    await page.goto(`${APP}/offer?id=2`)
+    await page.getByText(/Boarding pass · seat 02/i).waitFor({ timeout: 60000 })
     await page.locator('.journey li').nth(4).waitFor({ timeout: 60000 })
     await pause(1200)
-    await rec.start('Lifeboat web app · Offer 01, reserved')
+    await rec.start('Lifeboat web app · Offer 02, reserved')
     await pause(1600)
     await rec.mark('fare', page.locator('.pass-body > .ruled'), 3600)
     await pause(3700)

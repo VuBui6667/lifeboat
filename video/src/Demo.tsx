@@ -406,8 +406,8 @@ function OutroCard() {
   const f = useCurrentFrame()
   const rows = [
     ["Source", "github.com/VuBui6667/lifeboat"],
-    ["Contract", "Lifeboat 0x024F…8EeD · Aevum testnet"],
-    ["Light client", "BtcRelay 0xA8e0…05Fd · Bitcoin testnet4"],
+    ["Contract", "Lifeboat 0x01c3…7954 · Aevum testnet"],
+    ["Light client", "BtcRelay 0x7311…1feA · Bitcoin testnet4"],
   ]
   return (
     <AbsoluteFill>
