@@ -15,6 +15,8 @@ Built for **Aevum Builder Challenge #1**.
 | A real trade | Offer [#1](https://lifeboat-aevum.pages.dev/offer?id=1): 2,001 sats paid on testnet4 in [`90263cf4…b667ec`](https://mempool.space/testnet4/tx/90263cf448f43e6d5f6534c452c6f4696718824ca186006d1531e7153cb667ec) (block 165,635), settled on Aevum by [`0x7c23b8c4…f01d5f`](https://explorer-test.qday.info/tx/0x7c23b8c40f70fc1f314638c1ad7da9c8f9dac5b79ddb13f3fcae4625bcf01d5f): 2 tUSD8 plus the bond released to the taker |
 | Demo video | [1 min 50 s, 1080p](https://vubui6667.github.io/lifeboat/demo.mp4) (built with [`video/`](video)) |
 
+> **MetaMask may warn that the site is deceptive.** MetaMask's site scanner (Blockaid) marks every unverified subdomain of free hosts (`*.pages.dev`, `*.github.io`, `*.vercel.app`, `*.netlify.app`) as a wallet drainer, even ones that do not exist yet. It is not about this app's code: the app only asks for EIP-3009 and EIP-712 signatures whose terms the contracts check. Choose **Connect anyway**, use another wallet such as OKX or Rabby, or run it locally (`make dev`).
+
 ---
 
 ## How a trade works
