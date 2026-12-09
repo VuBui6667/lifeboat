@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Address, Hex } from "viem";
 import { useAccount, usePublicClient, useReadContract, useSignTypedData, useWriteContract } from "wagmi";
@@ -55,6 +55,8 @@ function Copy({ text, label = "Copy" }: { text: string; label?: string }) {
   );
 }
 
+const REVERTED = "Aevum rejected the transaction, so nothing changed. Check your tUSD8 balance and the offer's state, then try again.";
+
 /** One offer, at /offer?id=N (a query, not a path segment, so the app can be served as static files). */
 export function OfferView() {
   const raw = useSearchParams().get("id") ?? "";
@@ -82,9 +84,23 @@ export function OfferView() {
     query: { enabled: Boolean(relayAddress && p?.height && p.blockHash), refetchInterval: 15_000 },
   });
 
+  const myBalance = useReadContract({
+    address: token as Address | undefined,
+    abi: erc20Abi,
+    functionName: "balanceOf",
+    args: [me ?? "0x0000000000000000000000000000000000000000"],
+    chainId,
+    query: { enabled: Boolean(token && me), refetchInterval: 15_000 },
+  });
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // An action can remove its own button (Cancel, Expire); keep keyboard focus on the pass, not the page body.
+  const passRef = useRef<HTMLElement>(null);
+  const keepFocus = () =>
+    setTimeout(() => {
+      if (!document.activeElement || document.activeElement === document.body) passRef.current?.focus();
+    }, 0);
 
   async function run(label: string, fn: () => Promise<Hex>) {
     setError(null);
@@ -93,13 +109,16 @@ export function OfferView() {
     try {
       const hash = await fn();
       setBusy("Waiting for Aevum…");
-      await client!.waitForTransactionReceipt({ hash });
+      const receipt = await client!.waitForTransactionReceipt({ hash });
       await refetch();
+      if (receipt.status === "reverted") throw new Error(REVERTED);
       return hash;
     } catch (e) {
-      setError(explain(e));
+      setNote(null);
+      setError(e instanceof Error && e.message === REVERTED ? REVERTED : explain(e));
     } finally {
       setBusy(null);
+      keepFocus();
     }
   }
 
@@ -120,7 +139,9 @@ export function OfferView() {
   const reserveWithWallet = () =>
     run("Approve the bond in your wallet…", async () => {
       const approve = await writeContractAsync({ address: token as Address, abi: erc20Abi, functionName: "approve", args: [boat!, bond!], chainId, type: "legacy" });
-      await client!.waitForTransactionReceipt({ hash: approve });
+      if ((await client!.waitForTransactionReceipt({ hash: approve })).status === "reverted") throw new Error(REVERTED);
+      // Dry-run first, so a revert shows its reason here instead of costing gas.
+      await client!.simulateContract({ address: boat!, abi: lifeboatAbi, functionName: "reserve", args: [id!], account: me });
       setBusy("Reserve in your wallet…");
       return writeContractAsync({ address: boat!, abi: lifeboatAbi, functionName: "reserve", args: [id!], chainId, type: "legacy" });
     });
@@ -200,7 +221,7 @@ export function OfferView() {
       </Link>
 
       <div className="trade">
-        <section aria-label={`Boarding pass, seat ${seat}`} className="pass">
+        <section aria-label={`Boarding pass, seat ${seat}`} className="pass" ref={passRef} tabIndex={-1}>
           <div className="pass-main">
             <div className={`pass-band ${band.cls}`}>
               <span>Boarding pass · seat {seat}</span>
@@ -260,7 +281,7 @@ export function OfferView() {
               <div className="fact">
                 {offer.status === "Reserved" && window ? (
                   <>
-                    <div className="label">Boarding closes</div>
+                    <div className="label">{window.left > 0n ? "Boarding closes" : "Boarding"}</div>
                     <div className="disp">{window.left > 0n ? `${window.left} block${window.left === 1n ? "" : "s"}` : "Closed"}</div>
                     <div className="fine">counted in Bitcoin work, not minutes</div>
                   </>
@@ -277,7 +298,7 @@ export function OfferView() {
             <div className="pass-foot">
               {offer.status === "Open" &&
                 (!isConnected ? (
-                  <p className="fine">Connect a wallet on Aevum testnet to reserve this seat.</p>
+                  <p className="fine">Connect a wallet on {net.label} to reserve this seat.</p>
                 ) : isMaker ? (
                   <div className="row">
                     <span className="fine">This is your offer. No one has reserved it, so you can take your tUSD8 back.</span>
@@ -285,6 +306,13 @@ export function OfferView() {
                       {busy ?? "Cancel offer"}
                     </button>
                   </div>
+                ) : bond !== undefined && myBalance.data !== undefined && myBalance.data < bond ? (
+                  <p className="notice bad">
+                    <span>
+                      The bond is {usd8(bond)} tUSD8 and this wallet has {usd8(myBalance.data)}. Get test tUSD8 from the{" "}
+                      <Link href="/how#faucets">faucet</Link>, then reserve.
+                    </span>
+                  </p>
                 ) : (
                   <>
                     <p className="fine">
@@ -306,10 +334,17 @@ export function OfferView() {
 
               {offer.status === "Reserved" && reservation && (
                 <>
-                  {isTaker && (
-                    <a className="btn big block" href={bip21(offer.address, reservation.sats)}>
-                      Open in a Bitcoin wallet
-                    </a>
+                  {window?.left === 0n && !p ? (
+                    <p className="notice bad">
+                      The payment window has closed. Don&apos;t send bitcoin now: a payment mined after the window can&apos;t settle.
+                      {window.expirable ? " The reservation can be expired, which reopens the offer." : ""}
+                    </p>
+                  ) : (
+                    isTaker && (
+                      <a className="btn big block" href={bip21(offer.address, reservation.sats)}>
+                        Open in a Bitcoin wallet
+                      </a>
+                    )
                   )}
                   <div className="row">
                     <button type="button" className={isTaker ? "btn ghost" : "btn"} disabled={Boolean(busy) || !verified || (!gasless && !isConnected)} onClick={settle}>

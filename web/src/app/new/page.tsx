@@ -21,7 +21,7 @@ import { impliedPrice, relay, useGasless, sats, usd8, useContracts } from "@/lib
 export default function NewOfferPage() {
   const router = useRouter();
   const { address: maker, isConnected } = useAccount();
-  const { boat, chainId } = useContracts();
+  const { boat, chainId, net } = useContracts();
   const gasless = useGasless();
   const client = usePublicClient({ chainId });
   const { signTypedDataAsync } = useSignTypedData();
@@ -80,6 +80,7 @@ export default function NewOfferPage() {
 
   async function idFromReceipt(hash: Hex) {
     const receipt = await client!.waitForTransactionReceipt({ hash });
+    if (receipt.status === "reverted") throw new Error("Aevum rejected the transaction, so no offer was made. Check the amount and your tUSD8 balance, then try again.");
     const [created] = parseEventLogs({ abi: lifeboatAbi, logs: receipt.logs, eventName: "OfferCreated" });
     return created?.args.id;
   }
@@ -115,6 +116,7 @@ export default function NewOfferPage() {
       setBusy("Approve tUSD8 in your wallet…");
       const approve = await writeContractAsync({ address: token.data as Address, abi: erc20Abi, functionName: "approve", args: [boat, amountUnits!], chainId, type: "legacy" });
       await client.waitForTransactionReceipt({ hash: approve });
+      await client.simulateContract({ address: boat, abi: lifeboatAbi, functionName: "createOffer", args: [amountUnits!, priceSats!, script!], account: maker });
       setBusy("Create the offer in your wallet…");
       const hash = await writeContractAsync({ address: boat, abi: lifeboatAbi, functionName: "createOffer", args: [amountUnits!, priceSats!, script!], chainId, type: "legacy" });
       setBusy("Waiting for Aevum…");
@@ -188,7 +190,7 @@ export default function NewOfferPage() {
             {error && <div className="notice bad" role="alert">{error}</div>}
 
             {!isConnected ? (
-              <p className="fine">Connect a wallet on Aevum testnet to make an offer.</p>
+              <p className="fine">Connect a wallet on {net.label} to make an offer.</p>
             ) : (
               <div className="row" style={{ gap: 10 }}>
                 {gasless && (

@@ -231,6 +231,8 @@ dl.kv dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
 
 /* ---------- boarding pass ---------- */
 .pass { display: flex; flex-wrap: wrap; background: var(--card); border: 2px solid var(--ink); min-width: 0; }
+.pass:focus { outline: none; }
+.pass:focus-visible { outline: 3px solid var(--rescue); outline-offset: 3px; }
 .pass-main { flex: 1 1 400px; min-width: 0; }
 .pass-band { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; padding: 12px 24px; background: var(--rescue); color: var(--white); font-family: var(--font-mono); font-size: 13px; text-transform: uppercase; }
 .pass-band.ink { background: var(--ink); }

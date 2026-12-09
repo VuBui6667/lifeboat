@@ -41,7 +41,7 @@ export function explain(error: unknown): string {
       if (/allowance/i.test(reason)) return "The approval is lower than the order total. Approve again.";
       if (reason) return reason;
     }
-    if (/insufficient funds/i.test(error.message)) return "Not enough tQDAY for gas. Get some from the faucet, or use Gasless mode.";
+    if (/insufficient funds/i.test(error.message)) return "Not enough tQDAY for gas. Get some from the faucet at faucet.qday.info.";
     return error.shortMessage;
   }
   return error.message;
