@@ -122,11 +122,30 @@ export const reverseHex = (hex: string) => bytesToHex(hexToBytes(hex).reverse())
 // mempool.space (Esplora)
 // ---------------------------------------------------------------------------------------------
 
+/** Esplora servers to ask, in order: mempool.space, then Blockstream when it is slow or down. */
+const esplorasFor = (network: BitcoinNetwork) => [
+  esploraFor(network),
+  network === "mainnet" ? "https://blockstream.info/api" : "https://blockstream.info/testnet4/api",
+];
+
 async function getText(url: string): Promise<string> {
-  // A stalled connection must not hang a keeper forever.
-  const res = await fetch(url, { headers: { accept: "text/plain, application/json" }, signal: AbortSignal.timeout(20_000) });
-  if (!res.ok) throw new Error(`${url}: ${res.status}`);
-  return (await res.text()).trim();
+  // Paths under mempool.space fall back to Blockstream, which serves the same Esplora API.
+  const [first, second] = esplorasFor(url.startsWith(esploraFor("mainnet")) ? "mainnet" : "testnet4");
+  const urls = url.startsWith(first) ? [url, second + url.slice(first.length)] : [url];
+  let last: unknown;
+  for (const u of urls) {
+    try {
+      // A stalled connection must not hang a keeper forever.
+      const res = await fetch(u, { headers: { accept: "text/plain, application/json" }, signal: AbortSignal.timeout(12_000) });
+      if (res.status === 404 || res.status === 400) throw Object.assign(new Error(`${u}: ${res.status}`), { final: true });
+      if (!res.ok) throw new Error(`${u}: ${res.status}`);
+      return (await res.text()).trim();
+    } catch (e) {
+      last = e;
+      if ((e as { final?: boolean }).final) break; // the server answered: the other one would say the same
+    }
+  }
+  throw last;
 }
 
 async function getJSON<T>(url: string): Promise<T> {

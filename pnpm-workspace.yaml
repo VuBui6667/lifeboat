@@ -2,3 +2,4 @@ packages:
   - packages/*
   - web
   - bot
+  - relayer

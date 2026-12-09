@@ -9,10 +9,11 @@ import {
   isAddress,
   isHex,
   parseSignature,
+  type Address,
   type Hex,
 } from "viem";
 import { nonceManager, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
-import { aevumFork, claimArgs, findPayment, isAnvilAccount, lifeboatAbi, localAnvil } from "@aevum-kit/aevum";
+import { aevumFork, claimArgs, findPayment, invoicesAbi, isAnvilAccount, lifeboatAbi, localAnvil } from "@aevum-kit/aevum";
 import { bitcoinNetwork, defaultNetwork, networkByChainId, type Network } from "@/lib/env";
 import { explain } from "@/lib/errors";
 
@@ -22,7 +23,8 @@ import { explain } from "@/lib/errors";
  * the tUSD8 always goes to the taker).
  *
  * Every transaction costs the relayer's gas, so the rails, in order:
- *  1. Only this app's Lifeboat, only createOfferWithAuthorization / reserveWithAuthorization / claim.
+ *  1. Only this app's Lifeboat (createOfferWithAuthorization / reserveWithAuthorization / claim) and its
+ *     Invoices (createWithAuthorization / settle / claimAndSettle).
  *  2. Each signature's nonce is derived on chain from the terms it signs (offerNonce, reserveNonce),
  *     so a request can't change the terms; a bad signature fails the simulation and costs nothing.
  *  3. Simulated first; only calls that would succeed are sent.
@@ -117,6 +119,7 @@ export async function POST(req: Request) {
   if (!net) return fail("This network isn't enabled in the app.");
   const account = usable(relayer(), net);
   const boat = net.lifeboat;
+  const invoices = net.invoices;
   if (!account || !boat) return fail("Gasless mode isn't available right now. Use your wallet instead.", 503);
   if (overDailyLimit()) return fail("The relayer reached its daily limit. Use your wallet instead.", 503);
 
@@ -126,7 +129,10 @@ export async function POST(req: Request) {
   const now = BigInt(Math.floor(Date.now() / 1000));
 
   let args: readonly unknown[];
-  let functionName: "createOfferWithAuthorization" | "reserveWithAuthorization" | "claim";
+  let functionName: "createOfferWithAuthorization" | "reserveWithAuthorization" | "claim" | "createWithAuthorization" | "settle" | "claimAndSettle";
+  let target: Address = boat;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let abi: any = lifeboatAbi;
   if (body.action === "offer") {
     const { maker, amount, priceSats, script, validAfter, validBefore } = body;
     const sig = signatureParts(body.signature);
@@ -163,13 +169,48 @@ export async function POST(req: Request) {
     const a = await claimArgs(bitcoinNetwork, payment.txid);
     functionName = "claim";
     args = [id, a.rawTx, a.height, a.siblings, a.index];
+  } else if (body.action === "invoice") {
+    const { merchant, offerId, memo, validAfter, validBefore } = body;
+    const sig = signatureParts(body.signature);
+    if (!invoices) return fail("Invoices aren't deployed here.", 503);
+    if (
+      !(typeof merchant === "string" && isAddress(merchant)) || !isUint(offerId) || typeof memo !== "string" || memo.length > 120 ||
+      !isUint(validAfter) || !isUint(validBefore) || !sig
+    ) {
+      return fail("Malformed invoice.");
+    }
+    if (BigInt(validBefore) > now + MAX_WINDOW_SECONDS) return fail("Signature window is too long (max 1 hour).");
+    [target, abi, functionName] = [invoices, invoicesAbi, "createWithAuthorization"];
+    args = [merchant, BigInt(offerId), memo, BigInt(validAfter), BigInt(validBefore), sig.v, sig.r, sig.s];
+  } else if (body.action === "invoice-settle") {
+    if (!invoices) return fail("Invoices aren't deployed here.", 503);
+    if (!isUint(body.id)) return fail("Malformed invoice settle.");
+    const id = BigInt(body.id);
+    const inv = await client.readContract({ address: invoices, abi: invoicesAbi, functionName: "invoice", args: [id] });
+    if (inv.state !== 1) return fail(inv.state === 0 ? "There is no such invoice." : "This invoice is already settled.", 409);
+    const [offer, res] = await Promise.all([
+      client.readContract({ address: boat, abi: lifeboatAbi, functionName: "offer", args: [inv.offerId] }),
+      client.readContract({ address: boat, abi: lifeboatAbi, functionName: "reservation", args: [inv.offerId] }),
+    ]);
+    [target, abi] = [invoices, invoicesAbi];
+    if (offer.status === 2 && offer.reservations === inv.reservation) {
+      const payment = await findPayment(bitcoinNetwork, offer.script, res.sats, Number(res.afterHeight));
+      if (!payment) return fail("No Bitcoin payment of the exact amount to this address yet.", 409);
+      if (payment.height === null) return fail("The payment is in the mempool. It can settle once it is in a block.", 409);
+      const a = await claimArgs(bitcoinNetwork, payment.txid);
+      functionName = "claimAndSettle";
+      args = [id, a.rawTx, a.height, a.siblings, a.index];
+    } else {
+      functionName = "settle";
+      args = [id];
+    }
   } else {
     return fail("Unknown action.");
   }
 
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const call = { account, address: boat, abi: lifeboatAbi, functionName, args } as any;
+    const call = { account, address: target, abi, functionName, args } as any;
     await client.simulateContract(call);
     const hash = await wallet.writeContract({ ...call, type: "legacy" });
     sentToday++;

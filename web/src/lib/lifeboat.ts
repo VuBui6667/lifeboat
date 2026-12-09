@@ -25,7 +25,7 @@ export type Offer = {
 /** The deployed contracts on the network the app is on (undefined until configured). */
 export function useContracts() {
   const { net } = useNetwork();
-  return { net, chainId: net.chain.id, boat: net.lifeboat, relay: net.relay };
+  return { net, chainId: net.chain.id, boat: net.lifeboat, relay: net.relay, invoices: net.invoices };
 }
 
 const toOffer = (id: bigint, o: { maker: Address; status: number; reservations: number; priceSats: bigint; amount: bigint; script: Hex; filledTx: Hex }): Offer => ({
@@ -273,8 +273,8 @@ export const impliedPrice = (amount: bigint, priceSats: bigint) =>
 
 /**
  * Where the gasless relayer answers: this app's own /api/relay by default. The static build (GitHub
- * and Cloudflare Pages) has no server, so it sets NEXT_PUBLIC_RELAYER_URL to empty or to a relayer
- * hosted elsewhere.
+ * and Cloudflare Pages) has no server, so it points NEXT_PUBLIC_RELAYER_URL at the relayer Worker
+ * (relayer/), or sets it empty to turn gasless mode off.
  */
 const RELAYER_URL = process.env.NEXT_PUBLIC_RELAYER_URL ?? "/api/relay";
 

@@ -34,7 +34,6 @@ const LOOP_UNTIL = process.env.LOOP_MINUTES ? Date.now() + Number(process.env.LO
 const agent = privateKeyToAccount(readKey(env("KEY_FILE")));
 
 const OPEN = 1;
-const RESERVED = 2;
 
 let scanned = BigInt(env("PURSER_BLOCK")) - 1n;
 const mine = new Set<bigint>(); // offers this agent posted
@@ -96,10 +95,8 @@ async function round() {
   let active = 0;
   for (const id of [...mine].sort((a, b) => Number(a - b))) {
     const o = await client.readContract({ address: LIFEBOAT, abi: lifeboatAbi, functionName: "offer", args: [id] });
-    if (o.status === RESERVED) {
-      active++;
-      continue;
-    }
+    // Only open offers count toward OFFERS: a reserved one is a taker's (or an invoice's) now, and the
+    // book should still show seats. The cap and the Purser's balance bound how many there are.
     if (o.status !== OPEN) continue;
     const perToken = (o.priceSats * 1_000_000n) / o.amount;
     const drift = Math.abs(Number(perToken - ask)) / Number(ask);

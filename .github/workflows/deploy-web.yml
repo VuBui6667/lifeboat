@@ -22,7 +22,7 @@ permissions:
 env:
   STATIC_EXPORT: "1"
   NEXT_PUBLIC_NETWORKS: aevum
-  NEXT_PUBLIC_RELAYER_URL: ""
+  NEXT_PUBLIC_RELAYER_URL: https://lifeboat-relayer.vubui6667.workers.dev/
   VIDEO_TAG: demo-video-2026-12-09
 
 jobs:

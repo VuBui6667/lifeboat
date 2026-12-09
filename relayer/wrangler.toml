@@ -1,0 +1,18 @@
+name = "lifeboat-relayer"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[vars]
+LIFEBOAT = "0x01c3e20dd144aCAde095048BfcA6e57C8Da17954"
+INVOICES = "0x82b5F19A746Fd598E3BE75B8Ed15Cc9C09877573"
+DAILY_TX_LIMIT = "300"
+ALLOWED_ORIGINS = "https://lifeboat-aevum.pages.dev https://vubui6667.github.io http://localhost:3000"
+
+[[kv_namespaces]]
+binding = "STATE"
+id = "a4402f669a2d42a49ccf32b1e4d8b814"
+
+# Secret (wrangler secret put RELAYER_KEY): the relayer's funded test key. It pays the gas and
+# never holds tUSD8.

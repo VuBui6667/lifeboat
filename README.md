@@ -25,11 +25,13 @@ Built for **Aevum Builder Challenge #1**.
 | BtcRelay | [`0x7311208D…a1feA`](https://explorer-test.qday.info/address/0x7311208D068DB4ca61946E120C047D65508a1feA) · source verified · checkpoint testnet4 block 165,683, kept at Bitcoin's tip by the keeper |
 | Lifeboat | [`0x01c3e20d…17954`](https://explorer-test.qday.info/address/0x01c3e20dd144aCAde095048BfcA6e57C8Da17954) · source verified · real tUSD8 |
 | Purser (maker smart account) | [`0x57f110de…1ba99`](https://explorer-test.qday.info/address/0x57f110deced4d065d453f9b84c049a12c7d1ba99) · source verified · [Agent desk](https://lifeboat-aevum.pages.dev/desk) |
+| Invoices | [`0x82b5F19A…77573`](https://explorer-test.qday.info/address/0x82b5F19A746Fd598E3BE75B8Ed15Cc9C09877573) · source verified · [`/invoice`](https://lifeboat-aevum.pages.dev/invoice): a merchant asks for tUSD8, the customer pays in bitcoin from any wallet, with no Aevum account |
+| Gasless relayer | `lifeboat-relayer.vubui6667.workers.dev` ([`relayer/`](relayer)): makers, takers and merchants sign EIP-3009 messages and the relayer pays the gas, on the hosted site too |
 | The agent | [`0xa9a3ac70…6C4e88`](https://explorer-test.qday.info/address/0xa9a3ac704905Bb445aEec9699F558aDdAc6C4e88), [ERC-8004 identity #1868](https://explorer-test.qday.info/token/0xF45E7f39Caba1d2055f613970575a7e7069636Be/instance/1868) in QDay's own registry ([registration tx](https://explorer-test.qday.info/tx/0x187ff49f094583c150c6a44002c2b19f6192eb844a26506567d8127c372838e9), [agent card](https://lifeboat-aevum.pages.dev/agent.json)) |
 | A real trade | Offer [#1](https://lifeboat-aevum.pages.dev/offer?id=1), posted by the agent through Purser, reserved by a separate taker wallet ([`0xcE78051e…a0975b`](https://explorer-test.qday.info/address/0xcE78051eF2c664778d06BA921dB201Bf8Da0975b)): 1,998 sats paid on testnet4 in [`09c269d3…74dbd3`](https://mempool.space/testnet4/tx/09c269d304cc9a3525eea4ce423e264dc00a832b39e2e7a41dbd14643274dbd3) (block 165,694), settled on Aevum by the keeper in [`0x374f45d6…bd1712e`](https://explorer-test.qday.info/tx/0x374f45d6f1e1c0916a228f41a8c53f553c55c4235ec40c5a0932ad524bd1712e): 1 tUSD8 plus the bond released to the taker |
 | An agent offer | Offer [#2](https://lifeboat-aevum.pages.dev/offer?id=2): 1 tUSD8 for 1,997 sats at BTC $50,585, posted by the agent through Purser ([tx](https://explorer-test.qday.info/tx/0x5baeb05437b5d452c51e6d8897c9ff2617126180d63e2da3c9cf46ba485cbbd5)) |
 | Guardrails | 7 attacks on the mandate, each a real refused transaction: [table below](#the-agent-and-its-mandate) |
-| Tests | 45 Foundry tests on real testnet4 data (`make test`) |
+| Tests | 50 Foundry tests on real testnet4 data (`make test`) |
 | Demo video | [1 min 50 s, 1080p](https://vubui6667.github.io/lifeboat/demo.mp4) (built with [`video/`](video)) |
 
 > **MetaMask may warn that the site is deceptive.** MetaMask's site scanner (Blockaid) marks every unverified subdomain of free hosts (`*.pages.dev`, `*.github.io`, `*.vercel.app`, `*.netlify.app`) as a wallet drainer, even ones that do not exist yet. It is not about this app's code: the app asks only for EIP-3009 signatures and calls to the contracts above, whose terms the contracts check. The simplest way round it is another wallet such as Rabby or OKX, or running the app locally (`make dev`). Don't click past a wallet's warning unless you have checked the contracts yourself. The no-wallet pages (`/try`, `/desk`, `/relay`) need no wallet at all.
@@ -139,13 +141,15 @@ The guardrails, tried for real on Aevum testnet (`pnpm --dir bot desk guardrails
 | [`contracts/src/BtcSpv.sol`](contracts/src/BtcSpv.sol) | Header parsing, double SHA-256 (precompile 0x02), compact bits ↔ target, work, retarget (mainnet and testnet4 rules), Merkle proof, segwit transaction parser |
 | [`contracts/src/BtcRelay.sol`](contracts/src/BtcRelay.sol) | The light client: checkpoint, `submitHeaders`, heaviest-chain reorgs, `confirmations`, `verifyTx` |
 | [`contracts/src/Lifeboat.sol`](contracts/src/Lifeboat.sol) | Offers, reservations, bonds, `claim`, `expire`, EIP-3009 gasless maker and taker flows |
+| [`contracts/src/Invoices.sol`](contracts/src/Invoices.sol) | Invoices on top of Lifeboat: reserves an offer for a merchant, forwards the tUSD8 once the customer's bitcoin payment is proven, lapses if it never comes |
 | [`contracts/src/Purser.sol`](contracts/src/Purser.sol) | The maker's smart account: owner, agent mandates (payout allowlist, price floor, per-offer limit, cap, expiry, revocation, ERC-8004 binding) |
-| [`contracts/test/`](contracts/test) | 45 tests on **real testnet4 data**: 3,140 headers across a difficulty retarget, a real payment with its Merkle proof, and every Purser limit |
+| [`contracts/test/`](contracts/test) | 50 tests on **real testnet4 data**: 3,140 headers across a difficulty retarget, a real payment with its Merkle proof, every Purser limit, and invoices paid, lapsed and tamper-proofed |
 | [`bot/src/keeper.ts`](bot/src/keeper.ts) | The keeper: finds the common ancestor with mempool.space, submits missing headers in batches, settles paid reservations |
 | [`bot/src/agent.ts`](bot/src/agent.ts) | The agent: market price in, offers out, inside its mandate |
 | [`bot/src/desk.ts`](bot/src/desk.ts) | Sets up a Purser (deploy, ERC-8004 registration, payout addresses, mandate) and runs the guardrail attacks |
 | [`packages/aevum/src/bitcoin.ts`](packages/aevum/src/bitcoin.ts) | bech32/bech32m ↔ script, Esplora reads, `findPayment`, `claimArgs` (raw tx + Merkle proof), BIP-21 |
 | [`web/`](web) | Next.js app: departures board, create offer, offer page with a live proof tracker and a BIP21 QR code, My trades, Agent desk, Try it (no wallet), relay status, gasless relayer API |
+| [`relayer/`](relayer) | The same gasless relayer as a Cloudflare Worker, for the static site: allowlisted calls only, simulated first, limits kept in KV |
 | [`video/`](video) | The demo video: Remotion composition, voice-over script and screen recorder |
 | [`scripts/checkpoint.py`](scripts/checkpoint.py) | Picks a recent real-difficulty testnet4 block for the relay's checkpoint |
 | [`scripts/gen_fixtures.py`](scripts/gen_fixtures.py) | Builds the test fixture from real testnet4 headers |
@@ -154,7 +158,7 @@ The guardrails, tried for real on Aevum testnet (`pnpm --dir bot desk guardrails
 
 ```bash
 make install           # submodules + pnpm packages
-make build test        # compile (Shanghai-checked) and run the 45 contract tests
+make build test        # compile (Shanghai-checked) and run the 50 contract tests
 ```
 
 Local end-to-end on anvil (no funds needed):
@@ -199,12 +203,13 @@ Keys are read from files, so they never sit in `.env` or in shell history.
 | `OWNER_KEY_FILE`, `AGENT_URI`, `PAYOUTS`, `FUND`, `EXPIRES` | desk | Owner key, ERC-8004 agent card URL, payout addresses to approve, tUSD8 to move in, mandate end |
 | `NEXT_PUBLIC_NETWORKS` | web | `aevum`, `fork`, `local` (comma list; first is the default) |
 | `NEXT_PUBLIC_LIFEBOAT_*`, `NEXT_PUBLIC_RELAY_*`, `NEXT_PUBLIC_PURSER_AEVUM`, `NEXT_PUBLIC_AGENT_AEVUM` | web | Override the deployed addresses |
-| `RELAYER_KEY_FILE`, `NEXT_PUBLIC_RELAYER_URL` | web | Gasless relayer key (server builds only) and its URL (`""` turns it off) |
+| `RELAYER_KEY_FILE`, `NEXT_PUBLIC_RELAYER_URL` | web | Gasless relayer key (server builds only) and its URL (`""` turns it off; the static site uses the Worker) |
 | `STATIC_EXPORT`, `BASE_PATH` | web | Build static files, and the path prefix for GitHub Pages |
 
 ### Hosting
 
-- **Web app.** [`deploy-web.yml`](.github/workflows/deploy-web.yml) builds `web/` as static files (`STATIC_EXPORT=1`) on every push and publishes them to Cloudflare Pages (`lifeboat-aevum.pages.dev`) and GitHub Pages (`vubui6667.github.io/lifeboat`, which also serves `demo.mp4` from the release). A static site has no server, so the gasless relayer is off there: wallets pay their own gas and the browser builds the settle proof from mempool.space. Run `web/` with a server (`make dev`, with `RELAYER_KEY_FILE`) to get the gasless flows.
+- **Web app.** [`deploy-web.yml`](.github/workflows/deploy-web.yml) builds `web/` as static files (`STATIC_EXPORT=1`) on every push and publishes them to Cloudflare Pages (`lifeboat-aevum.pages.dev`) and GitHub Pages (`vubui6667.github.io/lifeboat`, which also serves `demo.mp4` from the release). A static site has no server, so its gasless mode goes to the relayer Worker below; when that is down or over its daily limit, wallets pay their own gas and the browser builds the settle proof from mempool.space.
+- **Gasless relayer.** [`relayer/`](relayer) runs on Cloudflare Workers at `lifeboat-relayer.vubui6667.workers.dev` (`cd relayer && npx wrangler deploy`, secret `RELAYER_KEY`). Makers and takers sign EIP-3009 messages; the Worker pays the gas. It only calls `createOfferWithAuthorization`, `reserveWithAuthorization` and `claim` on this Lifeboat, simulates each call first, answers browsers only from the app's own origins, and keeps its per-IP and daily limits in KV.
 - **Keeper.** [`keeper.yml`](.github/workflows/keeper.yml) runs the keeper on GitHub Actions in back-to-back runs of about 6 hours, once the repository has a `KEEPER_KEY` secret (a test key with a little tQDAY).
 - **Agent.** [`agent.yml`](.github/workflows/agent.yml) runs the agent the same way with an `AGENT_KEY` secret. A leaked agent key can only do what the mandate allows, and the owner can revoke it.
 

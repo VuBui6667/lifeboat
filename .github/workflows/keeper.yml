@@ -42,6 +42,7 @@ jobs:
           KEEPER_KEY: ${{ secrets.KEEPER_KEY }}
           RELAY: "0x7311208D068DB4ca61946E120C047D65508a1feA"
           LIFEBOAT: "0x01c3e20dd144aCAde095048BfcA6e57C8Da17954"
+          INVOICES: "0x82b5F19A746Fd598E3BE75B8Ed15Cc9C09877573"
           BITCOIN: testnet4
           LOOP_MINUTES: ${{ inputs.loop_minutes || '340' }}
         run: |

@@ -2,14 +2,16 @@
 //   1. reads BtcRelay's tip and the Bitcoin tip from mempool.space, finds the highest height
 //      where both agree (that handles Bitcoin reorgs), and submits the missing headers;
 //   2. for every reserved offer, looks for the Bitcoin payment the reservation asks for and,
-//      once BtcRelay has it with enough confirmations, submits Lifeboat.claim.
+//      once BtcRelay has it with enough confirmations, submits Lifeboat.claim;
+//   3. with INVOICES set, settles every invoice whose offer was filled (the tUSD8 goes to its
+//      merchant) or whose reservation lapsed.
 //
 // The keeper only carries data. BtcRelay and Lifeboat check every header and proof themselves,
 // and claim always pays the reserving taker, so a keeper can be slow but cannot lie or steal.
 // Anyone can run one. It needs a little tQDAY for gas and nothing else.
 //
 // Env: KEY_FILE (file holding a test private key; never put the key itself in .env),
-//      RELAY, LIFEBOAT, RPC_URL (default Aevum testnet), BITCOIN (testnet4),
+//      RELAY, LIFEBOAT, INVOICES (optional), RPC_URL (default Aevum testnet), BITCOIN (testnet4),
 //      INTERVAL (seconds, default 60), BATCH (headers per transaction, default 40), ONCE=1,
 //      LOOP_MINUTES (stop after this long; GitHub Actions runs it in back-to-back jobs).
 import { readFileSync } from "node:fs";
@@ -32,6 +34,7 @@ import {
   btcRelayAbi,
   claimArgs,
   findPayment,
+  invoicesAbi,
   lifeboatAbi,
   localAnvil,
   rawHeader,
@@ -52,6 +55,7 @@ const address = (name: string) => {
 
 const RELAY = address("RELAY");
 const LIFEBOAT = address("LIFEBOAT");
+const INVOICES = process.env.INVOICES ? address("INVOICES") : undefined;
 const NETWORK = env("BITCOIN", "testnet4") as BitcoinNetwork;
 const INTERVAL = Number(env("INTERVAL", "60")) * 1000;
 const BATCH = Number(env("BATCH", "40"));
@@ -72,7 +76,7 @@ const wallet = createWalletClient({ account, chain, transport: http(rpcUrl) });
 const log = (...args: unknown[]) => console.log(new Date().toISOString().slice(0, 19), ...args);
 
 /** Sends a legacy transaction (what Aevum's own tools use) and waits for it. */
-async function send(functionName: string, contract: Address, abi: typeof btcRelayAbi | typeof lifeboatAbi, args: unknown[]) {
+async function send(functionName: string, contract: Address, abi: typeof btcRelayAbi | typeof lifeboatAbi | typeof invoicesAbi, args: unknown[]) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { request } = await client.simulateContract({ account, address: contract, abi, functionName, args, type: "legacy" } as any);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -156,9 +160,26 @@ async function settle() {
   }
 }
 
-log(`keeper ${account.address} on chain ${chainId}: relay ${RELAY}, lifeboat ${LIFEBOAT}, bitcoin ${NETWORK}`);
+async function settleInvoices() {
+  if (!INVOICES) return;
+  const count = await client.readContract({ address: INVOICES, abi: invoicesAbi, functionName: "invoiceCount" });
+  for (let id = 1n; id <= count; id++) {
+    const inv = await client.readContract({ address: INVOICES, abi: invoicesAbi, functionName: "invoice", args: [id] });
+    if (inv.state !== 1) continue; // Waiting
+    const offer = await client.readContract({ address: LIFEBOAT, abi: lifeboatAbi, functionName: "offer", args: [inv.offerId] });
+    if (offer.reservations === inv.reservation && offer.status === 2) continue; // still waiting for the customer
+    try {
+      const { hash } = await send("settle", INVOICES, invoicesAbi, [id]);
+      log(`invoice ${id}: ${offer.reservations === inv.reservation && offer.status === 3 ? "paid to its merchant" : "lapsed"} ${hash}`);
+    } catch (e) {
+      log(`invoice ${id}: settle failed: ${revertName(e)}`);
+    }
+  }
+}
+
+log(`keeper ${account.address} on chain ${chainId}: relay ${RELAY}, lifeboat ${LIFEBOAT}${INVOICES ? `, invoices ${INVOICES}` : ""}, bitcoin ${NETWORK}`);
 for (;;) {
-  for (const [name, task] of [["relay", syncRelay], ["settle", settle]] as const) {
+  for (const [name, task] of [["relay", syncRelay], ["settle", settle], ["invoices", settleInvoices]] as const) {
     try {
       let timer: NodeJS.Timeout | undefined;
       await Promise.race([

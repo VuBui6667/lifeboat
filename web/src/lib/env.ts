@@ -18,6 +18,8 @@ export interface Network {
   /** The demo maker's Purser (smart account) and the agent selling through it, if deployed. */
   purser?: Address;
   agent?: Address;
+  /** Invoices: a merchant asks for tUSD8 and the customer pays in bitcoin. */
+  invoices?: Address;
 }
 
 const address = (v: string | undefined): Address | undefined => (v && isAddress(v.trim()) ? (v.trim() as Address) : undefined);
@@ -36,6 +38,7 @@ const all: Record<NetworkKey, Network> = {
     hasExplorer: true,
     purser: address(process.env.NEXT_PUBLIC_PURSER_AEVUM) ?? "0x57f110deced4d065d453f9b84c049a12c7d1ba99",
     agent: address(process.env.NEXT_PUBLIC_AGENT_AEVUM) ?? "0xa9a3ac704905Bb445aEec9699F558aDdAc6C4e88",
+    invoices: address(process.env.NEXT_PUBLIC_INVOICES_AEVUM) ?? "0x82b5F19A746Fd598E3BE75B8Ed15Cc9C09877573",
   },
   fork: {
     key: "fork",

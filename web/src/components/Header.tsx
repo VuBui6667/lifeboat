@@ -12,6 +12,7 @@ import { useNetwork } from "@/lib/network";
 const links = [
   { href: "/", label: "Departures" },
   { href: "/new", label: "Offer" },
+  { href: "/invoice", label: "Get paid" },
   { href: "/desk", label: "Agent desk" },
   { href: "/relay", label: "Relay" },
   { href: "/how", label: "How" },
@@ -32,7 +33,7 @@ export function Header() {
             <span className="brand-name">Lifeboat</span>
           </Link>
           <nav className="nav" aria-label="Main">
-            {(isConnected ? [...links.slice(0, 2), { href: "/mine", label: "My trades" }, ...links.slice(2)] : links).map((l) => {
+            {(isConnected ? [...links.slice(0, 3), { href: "/mine", label: "My trades" }, ...links.slice(3)] : links).map((l) => {
               const active = l.href === "/" ? pathname === "/" || pathname.startsWith("/offer") : pathname.startsWith(l.href);
               return (
                 <Link key={l.href} href={l.href} aria-current={active ? "page" : undefined}>

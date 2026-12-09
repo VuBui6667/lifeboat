@@ -330,3 +330,23 @@ dl.kv dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
 table.data tr.refused td { background: var(--paper-2); }
 .agent-tag { display: block; width: max-content; margin-top: 4px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); text-decoration: none; padding: 1px 6px; border: 1.5px solid var(--ink); }
 .agent-tag:hover { background: var(--ink); color: var(--white); }
+
+/* ---------- invoices ---------- */
+.choices { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.choices legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 6px; }
+.form label.choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: baseline;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  background: var(--card);
+  cursor: pointer;
+}
+.form label.choice:has(input:checked) { border-color: var(--ink); box-shadow: inset 4px 0 0 var(--rescue); }
+.choice input { grid-row: span 2; accent-color: var(--rescue); margin: 0; }
+.choice-main { font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: 0.01em; }
+.choice .fine { font-weight: 400; }
+.memo { font-family: var(--font-display); font-weight: 800; font-size: clamp(26px, 4vw, 36px); line-height: 1.05; overflow-wrap: anywhere; text-wrap: balance; }
