@@ -123,7 +123,8 @@ export const reverseHex = (hex: string) => bytesToHex(hexToBytes(hex).reverse())
 // ---------------------------------------------------------------------------------------------
 
 async function getText(url: string): Promise<string> {
-  const res = await fetch(url, { headers: { accept: "text/plain, application/json" } });
+  // A stalled connection must not hang a keeper forever.
+  const res = await fetch(url, { headers: { accept: "text/plain, application/json" }, signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   return (await res.text()).trim();
 }

@@ -55,6 +55,7 @@ const NETWORK = env("BITCOIN", "testnet4") as BitcoinNetwork;
 const INTERVAL = Number(env("INTERVAL", "60")) * 1000;
 const BATCH = Number(env("BATCH", "40"));
 const MAX_PER_ROUND = 400; // headers per round, so one round never runs for long
+const ROUND_TIMEOUT = 5 * 60_000; // a round that takes longer is abandoned and retried next interval
 const rpcUrl = env("RPC_URL", aevumTestnet.rpcUrls.default.http[0]);
 
 const key = readFileSync(env("KEY_FILE"), "utf8").trim();
@@ -74,7 +75,7 @@ async function send(functionName: string, contract: Address, abi: typeof btcRela
   const { request } = await client.simulateContract({ account, address: contract, abi, functionName, args, type: "legacy" } as any);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const hash = await wallet.writeContract(request as any);
-  const receipt = await client.waitForTransactionReceipt({ hash });
+  const receipt = await client.waitForTransactionReceipt({ hash, timeout: 120_000 });
   if (receipt.status !== "success") throw new Error(`${functionName} reverted: ${hash}`);
   return { hash, gasUsed: receipt.gasUsed };
 }
@@ -157,7 +158,11 @@ log(`keeper ${account.address} on chain ${chainId}: relay ${RELAY}, lifeboat ${L
 for (;;) {
   for (const [name, task] of [["relay", syncRelay], ["settle", settle]] as const) {
     try {
-      await task();
+      let timer: NodeJS.Timeout | undefined;
+      await Promise.race([
+        task(),
+        new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("timed out after 5 min")), ROUND_TIMEOUT))),
+      ]).finally(() => clearTimeout(timer));
     } catch (e) {
       log(`${name} round failed: ${e instanceof Error ? e.message : String(e)}`);
     }
