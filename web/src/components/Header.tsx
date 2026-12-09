@@ -8,12 +8,13 @@ import { networks } from "@/lib/env";
 import { LogoMark } from "./Logo";
 import { useNetwork } from "@/lib/network";
 
+// Short labels, so six links and a connected wallet still fit on one row.
 const links = [
   { href: "/", label: "Departures" },
-  { href: "/new", label: "Offer a seat" },
+  { href: "/new", label: "Offer" },
   { href: "/desk", label: "Agent desk" },
-  { href: "/relay", label: "Light client" },
-  { href: "/how", label: "How it works" },
+  { href: "/relay", label: "Relay" },
+  { href: "/how", label: "How" },
 ];
 
 export function Header() {

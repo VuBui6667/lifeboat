@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useAccount, usePublicClient, useWriteContract } from "wagmi";
-import { addressUrl, purserAbi, txUrl } from "@aevum-kit/aevum";
+import { addressUrl, purserAbi, scriptToAddress, txUrl } from "@aevum-kit/aevum";
+import { bitcoinNetwork } from "@/lib/env";
 import { identityUrl, useAudit, useDesk, type AuditRow } from "@/lib/desk";
 import { explain } from "@/lib/errors";
 import { sats, short, usd8 } from "@/lib/lifeboat";
@@ -47,6 +48,7 @@ function describe(r: AuditRow, agent?: string): string {
     case "Withdrawn":
       return `${usd8(BigInt(p.amount))} tUSD8 to ${short(p.to, 4)}`;
     case "PayoutAdded":
+      return scriptToAddress(p.script as `0x${string}`, bitcoinNetwork) ?? short(p.scriptHash, 6);
     case "PayoutRemoved":
       return short(p.scriptHash, 6);
     default:

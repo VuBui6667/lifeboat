@@ -18,3 +18,4 @@ contracts/broadcast/
 
 # local tooling
 .code-review-graph/
+web/out/

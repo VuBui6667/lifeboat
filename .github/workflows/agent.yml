@@ -1,0 +1,60 @@
+# Runs the Purser agent: sells the demo owner's tUSD8 for bitcoin at the market price, inside the
+# mandate the Purser contract enforces. Like the keeper, each run loops for most of the 6-hour job
+# limit and then dispatches the next run; the cron restarts the chain if it ever breaks.
+#
+# Needs the repository secret AGENT_KEY: the agent's test key (ERC-8004 identity #1868), holding a
+# little tQDAY for gas. Even a leaked key can only do what the mandate allows, and the owner can
+# revoke it on the Agent desk page at any moment.
+name: Agent
+
+on:
+  schedule:
+    - cron: "15,45 * * * *"
+  workflow_dispatch:
+    inputs:
+      loop_minutes:
+        description: "How long this run keeps going before it hands over to the next one"
+        default: "340"
+
+concurrency:
+  group: agent
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write # to dispatch the next run
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter bot...
+
+      - name: Run the agent
+        env:
+          AGENT_KEY: ${{ secrets.AGENT_KEY }}
+          PURSER: "0x7e1214629095525534df02a45feb9ef9ad9e5445"
+          PURSER_BLOCK: "5279781"
+          LIFEBOAT: "0x024F685603fC93dbd2206879127B789231748EeD"
+          LOOP_MINUTES: ${{ inputs.loop_minutes || '340' }}
+        run: |
+          if [ -z "$AGENT_KEY" ]; then echo "No AGENT_KEY secret; nothing to do"; exit 0; fi
+          umask 077
+          printf '%s' "$AGENT_KEY" > "$RUNNER_TEMP/agent.key"
+          cd bot && KEY_FILE="$RUNNER_TEMP/agent.key" pnpm exec tsx src/agent.ts
+
+      - name: Hand over to the next run
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AGENT_KEY: ${{ secrets.AGENT_KEY }}
+        run: |
+          if [ -z "$AGENT_KEY" ]; then exit 0; fi
+          gh workflow run agent.yml --repo "${GITHUB_REPOSITORY}" --ref "${GITHUB_REF_NAME}"

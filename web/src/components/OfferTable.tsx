@@ -14,6 +14,8 @@ export type BoardRow = {
   primary: boolean;
   /** Greys the row out: nothing left to do on it. */
   done: boolean;
+  /** Posted by an agent through a Purser. */
+  agent?: boolean;
 };
 
 /** The departures board: one row per offer, read like a station board. */
@@ -39,7 +41,14 @@ export function OfferTable({ rows, caption }: { rows: BoardRow[]; caption?: stri
             const o = r.offer;
             return (
               <tr key={o.id.toString()} className={r.done ? "done" : ""}>
-                <td className="disp no">{o.id.toString().padStart(2, "0")}</td>
+                <td className="disp no">
+                  {o.id.toString().padStart(2, "0")}
+                  {r.agent && (
+                    <Link href="/desk" className="agent-tag">
+                      Agent
+                    </Link>
+                  )}
+                </td>
                 <td className="price">
                   <span className={`disp fare ${r.done ? "" : "btc"}`}>{sats(r.fare ?? o.priceSats)}</span>
                   <span className="unit">SATS</span>

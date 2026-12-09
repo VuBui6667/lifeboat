@@ -328,3 +328,5 @@ dl.kv dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
 .rule-list li > span:first-child { flex: 1 1 260px; }
 .rule-list code { color: var(--muted); }
 table.data tr.refused td { background: var(--paper-2); }
+.agent-tag { display: block; width: max-content; margin-top: 4px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); text-decoration: none; padding: 1px 6px; border: 1.5px solid var(--ink); }
+.agent-tag:hover { background: var(--ink); color: var(--white); }

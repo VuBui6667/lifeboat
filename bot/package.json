@@ -7,7 +7,9 @@
   "description": "Lifeboat keeper: keeps BtcRelay in sync with Bitcoin and settles paid reservations. Anyone can run one.",
   "scripts": {
     "keeper": "tsx --env-file-if-exists=.env src/keeper.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "agent": "tsx --env-file-if-exists=.env src/agent.ts",
+    "desk": "tsx --env-file-if-exists=.env src/desk.ts"
   },
   "dependencies": {
     "@aevum-kit/aevum": "workspace:*",

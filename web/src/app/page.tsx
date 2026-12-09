@@ -80,7 +80,13 @@ export default function DeparturesPage() {
             No seats on offer yet. <Link href="/new">Offer the first one.</Link>
           </p>
         ) : (
-          <OfferTable rows={offers.map((o) => ({ offer: o, done: o.status !== "Open", ...boarding(o) }))} />
+          <OfferTable
+            rows={offers.map((o) => {
+              const b = boarding(o);
+              const byAgent = net.purser !== undefined && o.maker.toLowerCase() === net.purser.toLowerCase();
+              return { offer: o, done: o.status !== "Open", ...b, sub: byAgent && o.status === "Open" ? "posted by an agent, within its mandate" : b.sub, agent: byAgent };
+            })}
+          />
         )}
       </section>
 
