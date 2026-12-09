@@ -133,6 +133,23 @@ table.board .sub { font-family: var(--font-mono); font-size: 12px; color: var(--
 table.board tr.done .fare, table.board tr.done .no { color: var(--faint); }
 table.board tr:hover td { background: var(--paper-2); }
 
+/* Below the table's own width every row becomes a card, so the status and the button stay on screen. */
+@media (max-width: 880px) {
+  table.board { min-width: 0; }
+  table.board, table.board tbody { display: block; }
+  table.board thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.board tr { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; column-gap: 14px; row-gap: 6px; align-items: center; padding-block: 18px; border-bottom: 1px solid var(--rule); }
+  table.board td { display: block; padding: 0; border: 0; white-space: normal; }
+  table.board tr:hover td { background: none; }
+  table.board td.no { grid-row: 1 / span 4; align-self: start; width: auto; font-size: 30px; }
+  table.board td.price, table.board td[data-label], table.board td.rate { grid-column: 2 / span 2; }
+  table.board td.price .fare { font-size: 34px; }
+  table.board td[data-label] .fare { font-size: 22px; }
+  table.board td[data-label]::before { content: attr(data-label); display: block; font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+  table.board td.state { grid-column: 2; }
+  table.board td.cta, table.board td:last-child { grid-column: 3; text-align: right; align-self: end; }
+}
+
 table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.data th { text-align: left; font-family: var(--font-mono); font-weight: 500; font-size: 12px; color: var(--muted); padding: 10px 16px 10px 0; border-bottom: 2px solid var(--ink); white-space: nowrap; text-transform: uppercase; }
 table.data td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
@@ -270,3 +287,8 @@ dl.kv dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
 .card.flush table.data th:first-child, .card.flush table.data td:first-child { padding-left: 20px; }
 .card.flush table.data th:last-child, .card.flush table.data td:last-child { padding-right: 20px; }
 .card.flush table.data tr:last-child td { border-bottom: 0; }
+
+/* A filled or cancelled pass: the fare is history, not a call to pay. */
+.fare-big.settled { color: var(--ink); }
+.pass-band.void ~ .pass-body .fare-big.settled { color: var(--faint); }
+.addr.struck { text-decoration: line-through; color: var(--faint); }

@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { formatUnits, type Address, type Hex } from "viem";
-import { useReadContract, useReadContracts } from "wagmi";
-import { bitcoinTip, btcRelayAbi, findPayment, lifeboatAbi, scriptToAddress, TUSD8_DECIMALS } from "@aevum-kit/aevum";
+import { formatUnits, getAbiItem, type Address, type Hex } from "viem";
+import { usePublicClient, useReadContract, useReadContracts } from "wagmi";
+import { bitcoinTip, btcRelayAbi, esploraFor, findPayment, lifeboatAbi, scriptToAddress, TUSD8_DECIMALS } from "@aevum-kit/aevum";
 import { bitcoinNetwork } from "./env";
 import { useNetwork } from "./network";
 
@@ -60,6 +60,10 @@ export function useRelayStatus() {
     behind: height !== undefined && btc.data !== undefined ? Math.max(0, btc.data - Number(height)) : undefined,
     isLoading: tip.isLoading,
     error: tip.error ?? btc.error,
+    /** Aevum's RPC failed: BtcRelay's tip can't be read. */
+    relayError: tip.data === undefined && tip.isError,
+    /** mempool.space failed: Bitcoin's own tip can't be read. */
+    bitcoinError: btc.data === undefined && btc.isError,
   };
 }
 
@@ -115,6 +119,8 @@ export function useOffer(id: bigint | undefined) {
     token: t?.status === "success" ? (t.result as Address) : undefined,
     isLoading: q.isLoading,
     error: q.error,
+    /** The read itself failed (RPC down), as opposed to the offer not existing. */
+    failed: q.isError || o?.status === "failure",
     refetch: q.refetch,
   };
 }
@@ -126,6 +132,52 @@ export function usePayment(offer: Offer | undefined, sats: bigint | undefined, a
     queryFn: () => findPayment(bitcoinNetwork, offer!.script, sats!, Number(after)),
     enabled: Boolean(offer && sats !== undefined && after !== undefined && offer.status === "Reserved"),
     refetchInterval: 20_000,
+  });
+}
+
+/** The Bitcoin transaction that filled an offer: its block and what it paid. */
+export function useBitcoinTx(txid: string | undefined) {
+  return useQuery({
+    queryKey: ["btc-tx", bitcoinNetwork, txid],
+    queryFn: async () => {
+      const res = await fetch(`${esploraFor(bitcoinNetwork)}/tx/${txid}`);
+      if (!res.ok) throw new Error(`mempool.space answered ${res.status}`);
+      return (await res.json()) as { status: { block_height?: number } };
+    },
+    enabled: Boolean(txid),
+    staleTime: Infinity,
+  });
+}
+
+/** Aevum's RPC answers eth_getLogs for at most 1,000 blocks, so the settle is found by walking back from the tip. */
+const LOG_RANGE = 1000n;
+const offerFilledEvent = getAbiItem({ abi: lifeboatAbi, name: "OfferFilled" });
+
+/** The Aevum transaction that settled a filled offer. */
+export function useSettleTx(id: bigint | undefined, filled: boolean) {
+  const { boat, chainId, net } = useContracts();
+  const client = usePublicClient({ chainId });
+  return useQuery({
+    queryKey: ["settle-tx", chainId, boat, id?.toString()],
+    queryFn: async () => {
+      const latest = await client!.getBlockNumber();
+      const floor = net.deployBlock ?? 0n;
+      for (let to = latest; to >= floor; to -= LOG_RANGE * 4n) {
+        const ranges = [0n, 1n, 2n, 3n].map((k) => to - k * LOG_RANGE).filter((end) => end >= floor);
+        const found = await Promise.all(
+          ranges.map((end) => {
+            const start = end - LOG_RANGE + 1n > floor ? end - LOG_RANGE + 1n : floor;
+            return client!.getLogs({ address: boat, event: offerFilledEvent, args: { id }, fromBlock: start, toBlock: end });
+          }),
+        );
+        const log = found.flat()[0];
+        if (log) return log.transactionHash;
+      }
+      return null;
+    },
+    enabled: Boolean(client && boat && id !== undefined && filled),
+    staleTime: Infinity,
+    retry: 1,
   });
 }
 

@@ -63,7 +63,10 @@ export default function DeparturesPage() {
         {!boat ? (
           <p className="empty">Lifeboat isn&apos;t deployed on {net.label} yet.</p>
         ) : error ? (
-          <p className="empty">Couldn&apos;t read the offers from Aevum: {error.message}</p>
+          <p className="empty" role="alert">
+            Couldn&apos;t read the offers: Aevum&apos;s RPC ({new URL(net.chain.rpcUrls.default.http[0]).host}) didn&apos;t answer. The board
+            tries again on its own every 15 seconds.
+          </p>
         ) : isLoading ? (
           <p className="empty">Reading the departures board from Aevum…</p>
         ) : offers.length === 0 ? (
@@ -91,23 +94,23 @@ export default function DeparturesPage() {
                   return (
                     <tr key={o.id.toString()} className={o.status === "Open" ? "" : "done"}>
                       <td className="disp no">{o.id.toString().padStart(2, "0")}</td>
-                      <td>
+                      <td className="price">
                         <span className={`disp fare ${o.status === "Open" ? "btc" : ""}`}>{sats(o.priceSats)}</span>
                         <span className="unit">SATS</span>
                       </td>
-                      <td>
+                      <td data-label="You land with">
                         <span className="disp fare">{usd8(o.amount)}</span>
                         <span className="unit">tUSD8</span>
                       </td>
-                      <td className="mono">{impliedPrice(o.amount, o.priceSats)} tUSD8</td>
-                      <td>
+                      <td className="mono rate" data-label="Rate / BTC">{impliedPrice(o.amount, o.priceSats)} tUSD8</td>
+                      <td className="state">
                         <span className="buoy">
                           <LogoMark size={22} lit={b.lit} />
                           {b.label}
                         </span>
                         <div className="sub">{b.sub}</div>
                       </td>
-                      <td>
+                      <td className="cta">
                         <Link href={`/offer?id=${o.id}`} className={b.primary ? "btn" : "btn ghost"} aria-label={`${b.cta}, offer ${o.id}`}>
                           {b.cta}
                         </Link>

@@ -43,6 +43,10 @@ export default function RelayPage() {
       <section className="card flush">
         <div style={{ padding: "18px 20px 6px" }}>
           <h2>Newest verified blocks</h2>
+          <p className="fine" style={{ marginTop: 6 }}>
+            Times are what each miner wrote in the header. Testnet4 miners often write a time up to two hours ahead, which is valid
+            under Bitcoin&apos;s rules.
+          </p>
         </div>
         {!relay ? (
           <p className="empty">BtcRelay isn&apos;t deployed on {net.label} yet.</p>
@@ -53,7 +57,7 @@ export default function RelayPage() {
                 <tr>
                   <th>Height</th>
                   <th>Block hash</th>
-                  <th>Mined</th>
+                  <th>Header time</th>
                   <th>Difficulty</th>
                 </tr>
               </thead>
@@ -74,7 +78,10 @@ export default function RelayPage() {
                           "…"
                         )}
                       </td>
-                      <td className="num">{block ? new Date(Number(block.time) * 1000).toLocaleString("en-US", { dateStyle: "short", timeStyle: "short" }) : "…"}</td>
+                      <td className="num">
+                        {block ? new Date(Number(block.time) * 1000).toLocaleString("en-US", { dateStyle: "short", timeStyle: "short" }) : "…"}
+                        {block && Number(block.time) * 1000 > Date.now() ? <span style={{ color: "var(--muted)" }}> · ahead of the clock</span> : null}
+                      </td>
                       <td>
                         {block ? (
                           Number(block.bits) === MIN_BITS ? (

@@ -20,7 +20,7 @@ import {
 import { bitcoinNetwork } from "@/lib/env";
 import { explain } from "@/lib/errors";
 import { LogoMark } from "@/components/Logo";
-import { impliedPrice, relay, useGasless, sats, short, usd8, useContracts, useOffer, usePayment, useRelayStatus } from "@/lib/lifeboat";
+import { impliedPrice, relay, useBitcoinTx, useGasless, sats, short, usd8, useContracts, useOffer, usePayment, useRelayStatus, useSettleTx } from "@/lib/lifeboat";
 
 type StopState = "done" | "now" | "later";
 
@@ -65,10 +65,13 @@ export function OfferView() {
   const client = usePublicClient({ chainId });
   const { signTypedDataAsync } = useSignTypedData();
   const { writeContractAsync } = useWriteContract();
-  const { offer, reservation, window, bond, minConfirmations, token, isLoading, refetch } = useOffer(id);
+  const { offer, reservation, window, bond, minConfirmations, token, isLoading, failed, refetch } = useOffer(id);
   const status = useRelayStatus();
   const payment = usePayment(offer, reservation?.sats, reservation?.afterHeight);
   const p = payment.data;
+  const filledTxid = offer?.status === "Filled" ? offer.filledTx.slice(2) : undefined;
+  const paidTx = useBitcoinTx(filledTxid);
+  const settleTx = useSettleTx(id, offer?.status === "Filled");
 
   const conf = useReadContract({
     address: relayAddress,
@@ -144,11 +147,20 @@ export function OfferView() {
   const expire = () => run("Expire in your wallet…", () => writeContractAsync({ address: boat!, abi: lifeboatAbi, functionName: "expire", args: [id!], chainId, type: "legacy" }));
 
   if (!boat) return <main className="shell"><p className="empty">Lifeboat isn&apos;t deployed on {net.label} yet.</p></main>;
+  if (id !== undefined && failed && !offer) {
+    return (
+      <main className="shell">
+        <p className="empty" role="alert">
+          Couldn&apos;t read offer #{raw}: Aevum&apos;s RPC didn&apos;t answer. This page tries again on its own. <Link href="/">Back to the offers.</Link>
+        </p>
+      </main>
+    );
+  }
   if (id === undefined || (!isLoading && !offer)) {
     return (
       <main className="shell">
         <p className="empty">
-          There is no offer #{raw}. <Link href="/">Back to the offers.</Link>
+          {raw ? `There is no offer #${raw}.` : "This link doesn't name an offer."} <Link href="/">Back to the offers.</Link>
         </p>
       </main>
     );
@@ -163,9 +175,14 @@ export function OfferView() {
   const explorer = explorerFor(bitcoinNetwork);
 
   const seat = offer.id.toString().padStart(2, "0");
-  const fare = reservation?.sats ?? offer.priceSats;
-  const stage = offer.status === "Filled" ? 4 : verified ? 3 : p ? 2 : offer.status === "Reserved" ? 1 : 0;
-  const stubText = ["OPEN FOR BOARDING", "WAITING FOR THE BITCOIN FARE", "FARE SEEN ON BITCOIN", "BLOCK VERIFIED ON AEVUM", "LANDED"][stage];
+  const filled = offer.status === "Filled";
+  const cancelled = offer.status === "Cancelled";
+  // A filled offer's reservation is deleted; the payment that landed was the last reservation's, priceSats + reservations.
+  const fare = reservation?.sats ?? (filled ? offer.priceSats + BigInt(offer.reservations) : offer.priceSats);
+  const stage = filled ? 4 : cancelled ? 0 : verified ? 3 : p ? 2 : offer.status === "Reserved" ? 1 : 0;
+  const stubText = cancelled ? "CANCELLED" : ["OPEN FOR BOARDING", "WAITING FOR THE BITCOIN FARE", "FARE SEEN ON BITCOIN", "BLOCK VERIFIED ON AEVUM", "LANDED"][stage];
+  const paidHeight = paidTx.data?.status.block_height;
+  const aevumExplorer = net.hasExplorer ? net.chain.blockExplorers?.default.url : undefined;
   const at = (n: number): StopState => (stage > n || offer.status === "Filled" ? "done" : stage === n ? "now" : "later");
   const band =
     offer.status === "Reserved"
@@ -203,9 +220,9 @@ export function OfferView() {
               </div>
 
               <div className="wide ruled">
-                <div className="label">{offer.status === "Reserved" ? "Fare · send exactly" : "Fare"}</div>
+                <div className="label">{offer.status === "Reserved" ? "Fare · send exactly" : filled ? "Fare paid" : "Fare"}</div>
                 <div className="split">
-                  <span className="disp fare-big">{sats(fare)} sats</span>
+                  <span className={`disp fare-big ${filled || cancelled ? "settled" : ""}`}>{sats(fare)} sats</span>
                   {offer.status === "Reserved" && reservation && <Copy text={(Number(reservation.sats) / 1e8).toFixed(8)} label={`Copy ${(Number(reservation.sats) / 1e8).toFixed(8)}`} />}
                 </div>
                 <p className="fine" style={{ marginTop: 4 }}>
@@ -213,22 +230,32 @@ export function OfferView() {
                     ? `The final ${Number(reservation.sats) - Number(offer.priceSats) === 1 ? "sat is" : `${Number(reservation.sats) - Number(offer.priceSats)} sats are`} this reservation's fingerprint. ${sats(reservation.sats - 1n)} or ${sats(reservation.sats + 1n)} won't board.`
                     : offer.status === "Open"
                       ? "Reserving adds a sat or two to the fare, so your payment can only match your reservation."
-                      : `${impliedPrice(offer.amount, offer.priceSats)} tUSD8 per bitcoin.`}
+                      : filled
+                        ? `Asked ${sats(offer.priceSats)} sats; the final sat marked the taker's reservation.`
+                        : "Cancelled before anyone reserved it. Don't send bitcoin for this offer."}
                 </p>
               </div>
 
               <div className="wide">
-                <div className="label">Pay to · Bitcoin {bitcoinNetwork}</div>
+                <div className="label">
+                  {filled ? "Paid to" : cancelled ? "Maker's address · closed" : "Pay to"} · Bitcoin {bitcoinNetwork}
+                </div>
                 <div className="split nowrap">
-                  <span className="addr">{offer.address}</span>
+                  <span className={`addr ${cancelled ? "struck" : ""}`}>{offer.address}</span>
                   {offer.status === "Reserved" && <Copy text={offer.address} />}
                 </div>
               </div>
 
               <div className="fact">
-                <div className="label">You land with</div>
+                <div className="label">{filled ? "Taker landed with" : cancelled ? "Was offered" : "You land with"}</div>
                 <div className="disp">{usd8(offer.amount)} tUSD8</div>
-                <div className="fine">{bond !== undefined ? `plus your ${usd8(reservation?.bond ?? bond)} bond back` : " "}</div>
+                <div className="fine">
+                  {cancelled
+                    ? "returned to the maker"
+                    : bond !== undefined
+                      ? `plus ${filled ? "the" : "your"} ${usd8(reservation?.bond ?? bond)} bond back`
+                      : " "}
+                </div>
               </div>
               <div className="fact">
                 {offer.status === "Reserved" && window ? (
@@ -294,6 +321,13 @@ export function OfferView() {
                       </button>
                     )}
                   </div>
+                  {!busy && !verified && (
+                    <p className="fine">
+                      Settling opens once the payment&apos;s block is verified on Aevum
+                      {window?.expirable ? "." : "; a keeper usually does it within minutes."}
+                    </p>
+                  )}
+                  {!busy && verified && !gasless && !isConnected && <p className="fine">Connect a wallet to send the settle transaction, or let a keeper do it.</p>}
                 </>
               )}
 
@@ -304,6 +338,23 @@ export function OfferView() {
                     <a href={`${explorer}/tx/${offer.filledTx.slice(2)}`} target="_blank" rel="noreferrer">
                       {short(offer.filledTx.slice(2), 12)}
                     </a>
+                    {paidHeight ? ` · block ${paidHeight.toLocaleString("en-US")}` : ""}
+                  </dd>
+                  <dt>Settled on Aevum</dt>
+                  <dd>
+                    {settleTx.data ? (
+                      aevumExplorer ? (
+                        <a href={`${aevumExplorer}/tx/${settleTx.data}`} target="_blank" rel="noreferrer">
+                          {short(settleTx.data, 8)}
+                        </a>
+                      ) : (
+                        short(settleTx.data, 8)
+                      )
+                    ) : settleTx.isPending ? (
+                      "looking up…"
+                    ) : (
+                      "not found"
+                    )}
                   </dd>
                 </dl>
               )}
@@ -326,19 +377,27 @@ export function OfferView() {
           <h2 id="journey">Journey</h2>
           <ol className="journey">
             <Stop
-              state={offer.status === "Open" ? "now" : "done"}
+              state={offer.status === "Open" ? "now" : cancelled ? "later" : "done"}
               chain="Aevum"
               title="Seat reserved"
-              detail={reservation ? `bond ${usd8(reservation.bond)} tUSD8 locked · fare fixed at ${sats(reservation.sats)} sats` : offer.status === "Open" ? "waiting for a taker" : "done"}
+              detail={
+                reservation
+                  ? `bond ${usd8(reservation.bond)} tUSD8 locked · fare fixed at ${sats(reservation.sats)} sats`
+                  : offer.status === "Open"
+                    ? "waiting for a taker"
+                    : cancelled
+                      ? "never: the maker cancelled the offer"
+                      : `fare fixed at ${sats(fare)} sats`
+              }
             />
             <Stop
               state={offer.status === "Filled" || p ? "done" : offer.status === "Reserved" ? "now" : "later"}
               chain="Bitcoin"
               title="Fare paid"
               detail={
-                p ? (
-                  <a href={`${explorer}/tx/${p.txid}`} target="_blank" rel="noreferrer" className="mono">
-                    tx {short(p.txid, 10)}
+                p || filledTxid ? (
+                  <a href={`${explorer}/tx/${p?.txid ?? filledTxid}`} target="_blank" rel="noreferrer" className="mono">
+                    tx {short(p?.txid ?? filledTxid!, 10)}
                   </a>
                 ) : offer.status === "Reserved" && reservation ? (
                   `watching for ${sats(reservation.sats)} sats to ${short(offer.address, 6)}`
@@ -351,7 +410,13 @@ export function OfferView() {
               state={offer.status === "Filled" || p?.height ? "done" : p ? "now" : "later"}
               chain="Bitcoin"
               title="Mined in a block"
-              detail={p?.height ? `block ${p.height.toLocaleString("en-US")}` : p ? "in the mempool, waiting for a miner" : "its header carries the Merkle root"}
+              detail={
+                p?.height || paidHeight
+                  ? `block ${(p?.height ?? paidHeight)!.toLocaleString("en-US")}`
+                  : p
+                    ? "in the mempool, waiting for a miner"
+                    : "its header carries the Merkle root"
+              }
             />
             <Stop
               state={offer.status === "Filled" || verified ? "done" : p?.height ? "now" : "later"}
@@ -363,7 +428,13 @@ export function OfferView() {
               state={offer.status === "Filled" ? "done" : verified && confirmations >= need ? "now" : "later"}
               chain="Aevum"
               title="Landed"
-              detail={verified ? `${confirmations}/${need} confirmations · Merkle proof and amount checked` : "Merkle proof and exact amount checked, tUSD8 released to the taker"}
+              detail={
+                filled
+                  ? "Merkle proof and exact amount checked, tUSD8 and bond released to the taker"
+                  : verified
+                    ? `${confirmations}/${need} confirmations · Merkle proof and amount checked`
+                    : "Merkle proof and exact amount checked, tUSD8 released to the taker"
+              }
             />
           </ol>
           <p className="fine" style={{ borderTop: "1px solid var(--rule)", paddingTop: 16 }}>

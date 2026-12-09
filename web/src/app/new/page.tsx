@@ -43,16 +43,40 @@ export default function NewOfferPage() {
     query: { enabled: Boolean(token.data && maker) },
   });
 
+  // Commas are thousands separators ("1,000"); full-width digits come from CJK keyboards.
+  const plain = (v: string) => v.normalize("NFKC").replace(/,/g, "").trim();
   let amountUnits: bigint | undefined;
   try {
-    amountUnits = amount.trim() ? parseUnits(amount.trim(), TUSD8_DECIMALS) : undefined;
+    amountUnits = /^\d*\.?\d+$|^\d+\.$/.test(plain(amount)) ? parseUnits(plain(amount), TUSD8_DECIMALS) : undefined;
   } catch {
     amountUnits = undefined;
   }
-  const priceSats = /^\d{1,16}$/.test(price.trim()) ? BigInt(price.trim()) : undefined;
+  const priceSats = /^\d{1,16}$/.test(plain(price)) ? BigInt(plain(price)) : undefined;
+  const amountProblem = !amount.trim()
+    ? "Enter how much tUSD8 to lock."
+    : amountUnits === undefined
+      ? "Use a number, like 25 or 12.5."
+      : amountUnits < 1_000_000n
+        ? "At least 1 tUSD8."
+        : amountUnits > 1_000_000_000n
+          ? "At most 1,000 tUSD8 per offer."
+          : balance.data !== undefined && amountUnits > balance.data
+            ? `More than the ${usd8(balance.data)} tUSD8 you have.`
+            : null;
+  const priceProblem = !price.trim()
+    ? "Enter your price in sats."
+    : priceSats === undefined
+      ? "Whole sats only, like 30000."
+      : priceSats < 1000n
+        ? "At least 1,000 sats."
+        : priceSats > 2_100_000_000_000_000n
+          ? "That is more bitcoin than will ever exist."
+          : null;
+  // Number fields drop letters, so they never sit in them. A stray "." stays, so "30000.5" is refused, not read as 300005.
+  const onlyNumber = (v: string) => v.normalize("NFKC").replace(/[^\d.,]/g, "");
   const script = btcAddress.trim() ? addressToScript(btcAddress.trim(), bitcoinNetwork) : null;
   const prefix = bitcoinNetwork === "mainnet" ? "bc1" : "tb1";
-  const valid = amountUnits !== undefined && amountUnits >= 1_000_000n && amountUnits <= 1_000_000_000n && priceSats !== undefined && priceSats >= 1000n && script;
+  const valid = !amountProblem && !priceProblem && amountUnits !== undefined && priceSats !== undefined && script;
 
   async function idFromReceipt(hash: Hex) {
     const receipt = await client!.waitForTransactionReceipt({ hash });
@@ -120,15 +144,29 @@ export default function NewOfferPage() {
           <form className="form" onSubmit={(e) => e.preventDefault()}>
             <label>
               tUSD8 to lock
-              <input className="field" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-              <span className="hint">
-                1 to 1,000 tUSD8. {balance.data !== undefined ? `You have ${usd8(balance.data)}.` : ""}
+              <input
+                className="field"
+                inputMode="decimal"
+                value={amount}
+                aria-invalid={Boolean(amountProblem)}
+                onChange={(e) => setAmount(onlyNumber(e.target.value))}
+              />
+              <span className={`hint ${amountProblem ? "bad" : ""}`}>
+                {amountProblem ?? "1 to 1,000 tUSD8."} {balance.data !== undefined && !amountProblem ? `You have ${usd8(balance.data)}.` : ""}
               </span>
             </label>
             <label>
               Price in sats
-              <input className="field" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
-              <span className="hint">At least 1,000 sats. Each reservation adds 1 sat, so every taker&apos;s payment has a unique amount.</span>
+              <input
+                className="field"
+                inputMode="numeric"
+                value={price}
+                aria-invalid={Boolean(priceProblem)}
+                onChange={(e) => setPrice(onlyNumber(e.target.value))}
+              />
+              <span className={`hint ${priceProblem ? "bad" : ""}`}>
+                {priceProblem ?? "At least 1,000 sats. Each reservation adds 1 sat, so every taker's payment has a unique amount."}
+              </span>
             </label>
             <label>
               Your Bitcoin {bitcoinNetwork} address
@@ -191,7 +229,11 @@ export default function NewOfferPage() {
             </div>
           </div>
           <ul>
-            <li>Gasless: you sign one EIP-3009 message; its nonce is derived from these exact terms, so the relayer can&apos;t change them.</li>
+            {gasless ? (
+              <li>Gasless: you sign one EIP-3009 message; its nonce is derived from these exact terms, so the relayer can&apos;t change them.</li>
+            ) : (
+              <li>Two wallet steps, each paying a little Aevum gas: approve the tUSD8, then lock it in the offer.</li>
+            )}
             <li>A taker locks a 1% bond (at least 0.1 tUSD8) to reserve. If they don&apos;t pay in time, the bond is yours and the offer reopens.</li>
             <li>
               Need test coins? <Link href="/how#faucets">Faucets</Link>.
