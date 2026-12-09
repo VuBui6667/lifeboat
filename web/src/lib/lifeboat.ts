@@ -153,3 +153,14 @@ export async function relay(body: Record<string, unknown>): Promise<{ hash: Hex 
   if (!res.ok || !json.hash) throw new Error(json.error ?? `Relayer answered ${res.status}`);
   return { hash: json.hash };
 }
+
+/** Whether this deployment runs a gasless relayer for the current network. */
+export function useGasless() {
+  const { chainId } = useContracts();
+  const q = useQuery({
+    queryKey: ["gasless", chainId],
+    queryFn: async () => ((await (await fetch(`/api/relay?chainId=${chainId}`)).json()) as { enabled: boolean }).enabled,
+    staleTime: 60_000,
+  });
+  return q.data === true;
+}

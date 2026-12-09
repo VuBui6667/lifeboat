@@ -17,7 +17,7 @@ import {
 } from "@aevum-kit/aevum";
 import { bitcoinNetwork } from "@/lib/env";
 import { explain } from "@/lib/errors";
-import { impliedPrice, relay, sats, short, usd8, useContracts, useOffer, usePayment, useRelayStatus } from "@/lib/lifeboat";
+import { impliedPrice, relay, useGasless, sats, short, usd8, useContracts, useOffer, usePayment, useRelayStatus } from "@/lib/lifeboat";
 
 type StepState = "done" | "active" | "idle";
 
@@ -55,6 +55,7 @@ export default function OfferPage({ params }: { params: Promise<{ id: string }> 
   const { id: raw } = use(params);
   const id = /^\d+$/.test(raw) ? BigInt(raw) : undefined;
   const { boat, relay: relayAddress, chainId, net } = useContracts();
+  const gasless = useGasless();
   const { address: me, isConnected } = useAccount();
   const client = usePublicClient({ chainId });
   const { signTypedDataAsync } = useSignTypedData();
@@ -183,11 +184,13 @@ export default function OfferPage({ params }: { params: Promise<{ id: string }> 
                 </div>
               ) : (
                 <div className="row" style={{ gap: 10 }}>
-                  <button type="button" className="btn big" disabled={Boolean(busy) || bond === undefined} onClick={reserveGasless}>
+                  {gasless && (
+<button type="button" className="btn big" disabled={Boolean(busy) || bond === undefined} onClick={reserveGasless}>
                     {busy ?? "Sign and reserve (no gas)"}
                   </button>
-                  <button type="button" className="btn ghost" disabled={Boolean(busy) || bond === undefined} onClick={reserveWithWallet}>
-                    Use my own gas
+)}
+                  <button type="button" className={gasless ? "btn ghost" : "btn big"} disabled={Boolean(busy) || bond === undefined} onClick={reserveWithWallet}>
+                    {busy && !gasless ? busy : gasless ? "Use my own gas" : "Approve bond and reserve"}
                   </button>
                 </div>
               )}

@@ -10,8 +10,8 @@ Built for **Aevum Builder Challenge #1**.
 | | |
 |---|---|
 | Live app | _added after deployment_ |
-| BtcRelay (Aevum testnet) | _added after deployment_ |
-| Lifeboat (Aevum testnet) | _added after deployment_ |
+| BtcRelay (Aevum testnet) | [`0xA8e04358Fcb14ECfE292f772A9e31F5189a905Fd`](https://explorer-test.qday.info/address/0xA8e04358Fcb14ECfE292f772A9e31F5189a905Fd) (checkpoint: testnet4 block 165,613) |
+| Lifeboat (Aevum testnet) | [`0x024F685603fC93dbd2206879127B789231748EeD`](https://explorer-test.qday.info/address/0x024F685603fC93dbd2206879127B789231748EeD) (deploy block 5,267,041, real tUSD8) |
 | Demo video | _added after recording_ |
 
 ---

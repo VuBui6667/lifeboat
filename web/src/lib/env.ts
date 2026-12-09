@@ -26,9 +26,10 @@ const all: Record<NetworkKey, Network> = {
     key: "aevum",
     label: "Aevum testnet",
     chain: aevumTestnet,
-    lifeboat: address(process.env.NEXT_PUBLIC_LIFEBOAT_AEVUM),
-    relay: address(process.env.NEXT_PUBLIC_RELAY_AEVUM),
-    deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_AEVUM),
+    // The public deployment; override with env vars for your own.
+    lifeboat: address(process.env.NEXT_PUBLIC_LIFEBOAT_AEVUM) ?? "0x024F685603fC93dbd2206879127B789231748EeD",
+    relay: address(process.env.NEXT_PUBLIC_RELAY_AEVUM) ?? "0xA8e04358Fcb14ECfE292f772A9e31F5189a905Fd",
+    deployBlock: block(process.env.NEXT_PUBLIC_DEPLOY_BLOCK_AEVUM) ?? 5267041n,
     hasExplorer: true,
   },
   fork: {

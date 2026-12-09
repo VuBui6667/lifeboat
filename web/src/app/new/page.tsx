@@ -16,12 +16,13 @@ import {
 } from "@aevum-kit/aevum";
 import { bitcoinNetwork } from "@/lib/env";
 import { explain } from "@/lib/errors";
-import { impliedPrice, relay, sats, usd8, useContracts } from "@/lib/lifeboat";
+import { impliedPrice, relay, useGasless, sats, usd8, useContracts } from "@/lib/lifeboat";
 
 export default function NewOfferPage() {
   const router = useRouter();
   const { address: maker, isConnected } = useAccount();
   const { boat, chainId } = useContracts();
+  const gasless = useGasless();
   const client = usePublicClient({ chainId });
   const { signTypedDataAsync } = useSignTypedData();
   const { writeContractAsync } = useWriteContract();
@@ -152,11 +153,13 @@ export default function NewOfferPage() {
               <p className="fine">Connect a wallet on Aevum testnet to make an offer.</p>
             ) : (
               <div className="row" style={{ gap: 10 }}>
-                <button type="button" className="btn big" disabled={!valid || Boolean(busy)} onClick={submitGasless}>
+                {gasless && (
+<button type="button" className="btn big" disabled={!valid || Boolean(busy)} onClick={submitGasless}>
                   {busy ?? "Sign and lock (no gas)"}
                 </button>
-                <button type="button" className="btn ghost" disabled={!valid || Boolean(busy)} onClick={submitWithWallet}>
-                  Use my own gas
+)}
+                <button type="button" className={gasless ? "btn ghost" : "btn big"} disabled={!valid || Boolean(busy)} onClick={submitWithWallet}>
+                  {busy && !gasless ? busy : gasless ? "Use my own gas" : "Approve and lock"}
                 </button>
               </div>
             )}
