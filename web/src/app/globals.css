@@ -78,8 +78,6 @@ main.shell { padding-block: 40px 96px; display: flex; flex-direction: column; ga
 .nav a:hover { color: var(--ink); }
 .nav a[aria-current="page"] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
 .topbar-end { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.gh-link { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; color: var(--muted); text-decoration: none; font-weight: 500; }
-.gh-link:hover { color: var(--ink); }
 
 .banner { background: var(--rescue-soft); border-bottom: 1px solid var(--rescue); color: var(--ink); }
 .banner .shell { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; }
