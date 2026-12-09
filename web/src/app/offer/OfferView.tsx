@@ -21,27 +21,10 @@ import { bitcoinNetwork } from "@/lib/env";
 import { explain } from "@/lib/errors";
 import { LogoMark } from "@/components/Logo";
 import { QrCode } from "@/components/QrCode";
+import { Stop, type JourneyState } from "@/components/Journey";
 import { impliedPrice, relay, useBitcoinTx, useGasless, sats, short, usd8, useContracts, useOffer, usePayment, useRelayStatus, useSettleTx } from "@/lib/lifeboat";
 
-type StopState = "done" | "now" | "later";
-
-function Stop({ state, title, chain, detail }: { state: StopState; title: string; chain: "Aevum" | "Bitcoin"; detail: React.ReactNode }) {
-  return (
-    <li className={state}>
-      <span className="dot" aria-hidden="true" />
-      <div className="body">
-        <div className="top">
-          <span className="title">
-            {title}
-            <span className="sr-only">{state === "done" ? " (done)" : state === "now" ? " (in progress)" : ""}</span>
-          </span>
-          <span className={`chain ${chain === "Bitcoin" ? "btc" : ""}`}>{chain.toUpperCase()}</span>
-        </div>
-        <span className="detail">{detail}</span>
-      </div>
-    </li>
-  );
-}
+type StopState = Exclude<JourneyState, "bad">;
 
 function Copy({ text, label = "Copy" }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
@@ -299,7 +282,9 @@ export function OfferView() {
             <div className="pass-foot">
               {offer.status === "Open" &&
                 (!isConnected ? (
-                  <p className="fine">Connect a wallet on {net.label} to reserve this seat.</p>
+                  <p className="fine">
+                    Connect a wallet on {net.label} to reserve this seat. No wallet? <Link href="/try">Try the Bitcoin proof check</Link> without one.
+                  </p>
                 ) : isMaker ? (
                   <div className="row">
                     <span className="fine">This is your offer. No one has reserved it, so you can take your tUSD8 back.</span>

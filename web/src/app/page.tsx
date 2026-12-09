@@ -47,6 +47,12 @@ export default function DeparturesPage() {
             You pay sats to a maker&apos;s address. A Bitcoin light client inside an Aevum contract checks the block&apos;s proof-of-work
             and your transaction&apos;s Merkle proof, then hands you the tUSD8.
           </p>
+          <p className="row">
+            <Link href="/try" className="btn">
+              Try it without a wallet
+            </Link>
+            <span className="fine">Run the contract&apos;s Bitcoin proof check on a real payment, read-only.</span>
+          </p>
         </div>
       </section>
 

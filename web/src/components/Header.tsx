@@ -58,6 +58,15 @@ export function Header() {
                 ))}
               </div>
             )}
+            <Link href="/try" className="btn ghost small try-link" aria-current={pathname.startsWith("/try") ? "page" : undefined}>
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                <path d="M6.5 5.2v5.6L11 8z" fill="currentColor" />
+              </svg>
+              <span>
+                Try it<span className="try-long">, no wallet</span>
+              </span>
+            </Link>
             <ConnectButton chainStatus="icon" showBalance={false} accountStatus="address" />
           </div>
         </div>

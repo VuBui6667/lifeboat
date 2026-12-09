@@ -78,6 +78,9 @@ main.shell { padding-block: 40px 96px; display: flex; flex-direction: column; ga
 .nav a:hover { color: var(--ink); }
 .nav a[aria-current="page"] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
 .topbar-end { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-left: auto; }
+.try-link { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.try-link[aria-current="page"] { background: var(--ink); color: var(--white); border-color: var(--ink); }
+@media (max-width: 1100px) { .try-link .try-long { display: none; } }
 
 .banner { background: var(--rescue-soft); border-bottom: 1px solid var(--rescue); color: var(--ink); }
 .banner .shell { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; }
@@ -267,6 +270,8 @@ dl.kv dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
 .journey .dot { width: 30px; height: 30px; border-radius: 50%; border: 5px solid var(--ink); background: var(--paper); }
 .journey .done .dot { background: var(--ink); }
 .journey .now .dot { background: var(--white); border-color: var(--rescue); }
+.journey .bad .dot { background: var(--bad-soft); border-color: var(--bad); }
+.journey .bad .title { color: var(--ink); }
 .journey .body { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 3px; }
 .journey .top { display: flex; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; }
 .journey .title { font-weight: 600; color: var(--muted); }
@@ -299,3 +304,14 @@ dl.kv dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
 .qr .qr-bg { fill: var(--white); }
 .qr .qr-on { fill: var(--ink); }
 @media (max-width: 480px) { .pay-qr { grid-template-columns: minmax(0, 1fr); justify-items: start; } }
+
+/* Try it: a read-only check against BtcRelay, no wallet. */
+.try-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.try-form label { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }
+.try-form input.field { font-family: var(--font-mono); font-size: 14px; }
+.try-picks { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
+.try-picks .hint.bad { color: var(--bad); flex-basis: 100%; }
+.try-picks button { background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.try-picks button:hover { color: var(--rescue-text); }
+.try-picks button:disabled { color: var(--faint); cursor: default; }
+.outs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; }
