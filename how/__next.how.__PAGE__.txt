@@ -1,0 +1,48 @@
+1:"$Sreact.fragment"
+2:"/lifeboat/_next/static/chunks/2etbdjb-syfv6.js"
+3:"/lifeboat/_next/static/chunks/0sb832zjfi255.js"
+4:"/lifeboat/_next/static/chunks/274inm_7g70ax.js"
+5:"/lifeboat/_next/static/chunks/36f5qbw0v1meq.js"
+6:"/lifeboat/_next/static/chunks/3wl204x8oawbx.js"
+7:"/lifeboat/_next/static/chunks/34l--ki2s6t8j.js"
+8:"/lifeboat/_next/static/chunks/2umd-j8sy71yl.js"
+9:"/lifeboat/_next/static/chunks/243lnel_vjlf2.js"
+a:"/lifeboat/_next/static/chunks/1kz2fns02zymu.js"
+b:I[21584,["$2","$3","$4","$5","$6","$7","$8","$9","$a"],"Providers"]
+c:I[33453,["$2","$3","$4","$5","$6","$7","$8","$9","$a"],"Header"]
+d:I[50516,["$2","$3","$4","$5","$6","$7","$8","$9","$a"],"default"]
+e:I[97170,["$2","$3","$4","$5","$6","$7","$8","$9","$a"],"default"]
+20:"ViewportBoundary"
+21:I[1642,["$2","$3","$4","$5","$6","$7","$8","$9","$a"],"$20"]
+22:"MetadataBoundary"
+23:I[1642,["$2","$3","$4","$5","$6","$7","$8","$9","$a"],"$22"]
+24:"$Sreact.suspense"
+25:I[12512,["$2","$3","$4","$5","$6","$7","$8","$9","$a"],"IconMark"]
+:HL["/lifeboat/_next/static/chunks/30x6ylhvceumg.css","style"]
+10:X
+13:X
+13:C
+14:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","main",null,{"className":"shell","children":[["$","div",null,{"className":"page-head","children":["$","div",null,{"children":[["$","p",null,{"className":"eyebrow","children":"How it works"}],["$","h1",null,{"children":"A lifeboat off Bitcoin, with nobody at the oars"}],["$","p",null,{"className":"lede","children":"The day a quantum computer can forge Bitcoin's ECDSA signatures, every exposed key is a target and everyone heads for the exits at once. Exchanges halt withdrawals; bridges are a multisig of the same vulnerable keys. Lifeboat is a way out that needs no desk, no bridge and no oracle: a contract on a post-quantum chain that reads Bitcoin itself."}]]}]}],["$","div",null,{"className":"prose","children":[["$","h2",null,{"children":"One trade, start to finish"}],["$","ol",null,{"children":[["$","li",null,{"children":[["$","strong",null,{"children":"A maker locks tUSD8"}]," in an offer and names a price in sats and a Bitcoin address they control. With EIP-3009 they only sign; the nonce is derived from the terms, so whoever submits it cannot change the amount, price or address."]}],["$","li",null,{"children":[["$","strong",null,{"children":"A taker reserves it"}]," by locking a 1% bond. The contract gives them an exact amount to pay: the price plus the number of earlier reservations, so no two reservations ever accept the same payment."]}],["$","li",null,{"children":[["$","strong",null,{"children":"The taker pays on Bitcoin"}]," from any wallet. Nothing Lifeboat-specific: a normal transaction to a normal address."]}],["$","li",null,{"children":[["$","strong",null,{"children":"BtcRelay verifies the block."}]," Keepers feed it raw headers; it checks proof-of-work, difficulty and chain work on Aevum. On testnet4, confirmations are counted in units of real difficulty, so cheap 20-minute blocks can't fake them."]}],"$L15","$L16"]}],"$L17","$L18","$L19","$L1a","$L1b","$L1c","$L1d"]}]]}],null,"$L1e"]}],"p":"$@1f","v":null,"s":"$10"}}]]
+11:[["children",{"s":"how","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$Ld",null,{"parallelRouterKey":"children","template":["$","$Le",null,{}]}]]}],"p":"$@12","v":"$13","s":"$10"},"c":"$Q14"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/lifeboat/_next/static/chunks/30x6ylhvceumg.css","precedence":"next"}],["$","script","script-0",{"src":"/lifeboat/_next/static/chunks/2etbdjb-syfv6.js","async":true}],["$","script","script-1",{"src":"/lifeboat/_next/static/chunks/0sb832zjfi255.js","async":true}],["$","script","script-2",{"src":"/lifeboat/_next/static/chunks/274inm_7g70ax.js","async":true}],["$","script","script-3",{"src":"/lifeboat/_next/static/chunks/36f5qbw0v1meq.js","async":true}],["$","script","script-4",{"src":"/lifeboat/_next/static/chunks/3wl204x8oawbx.js","async":true}],["$","script","script-5",{"src":"/lifeboat/_next/static/chunks/34l--ki2s6t8j.js","async":true}],["$","script","script-6",{"src":"/lifeboat/_next/static/chunks/2umd-j8sy71yl.js","async":true}],["$","script","script-7",{"src":"/lifeboat/_next/static/chunks/243lnel_vjlf2.js","async":true}],["$","script","script-8",{"src":"/lifeboat/_next/static/chunks/1kz2fns02zymu.js","async":true}]],["$","html",null,{"lang":"en","className":"Vi9AuG_variable XR_xfa_variable cjC0Ca_variable","children":["$","body",null,{"children":["$","$Lb",null,{"children":[["$","$Lc",null,{}],["$","$Ld",null,{"parallelRouterKey":"children","template":["$","$Le",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}]]}]}]}]]}],"p":"$@f","v":null,"s":"$10"},"c":"$Q11"},"h":{"r":["$","$1","h",{"children":[null,["$","$L21",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L23",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$24",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"How it works · Lifeboat"}],["$","meta","1",{"name":"description","content":"A Bitcoin light client on QDay Aevum checks your bitcoin payment itself and releases tUSD8. No custodian, bridge or oracle."}],["$","link","2",{"rel":"icon","href":"/lifeboat/icon.svg?icon.2_i7_hiptsbqf.svg","sizes":"any","type":"image/svg+xml"}],["$","$L25","3",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@26","v":null,"s":"$10"}},"a":"$@27","u":"$@28","b":"LUXJUBay4gAtcsxCYAUxH"}
+29:I[18489,["$2","$3","$4","$5","$6","$7","$8","$9","$a"],""]
+2a:I[1642,["$2","$3","$4","$5","$6","$7","$8","$9","$a"],"OutletBoundary"]
+15:["$","li",null,{"children":[["$","strong",null,{"children":"Anyone settles."}]," The raw transaction and its Merkle proof go to ",["$","code",null,{"children":"claim"}],". The contract parses the transaction, recomputes its txid, walks the proof to the block's Merkle root and checks the exact amount to the exact script. Then it pays the taker the tUSD8 and returns the bond."]}]
+16:["$","li",null,{"children":[["$","strong",null,{"children":"If the taker never pays"}],", the window runs out (measured in Bitcoin blocks, not wall-clock), anyone can expire the reservation, the bond goes to the maker and the offer reopens."]}]
+17:["$","h2",null,{"children":"What you trust"}]
+18:["$","ul",null,{"children":[["$","li",null,{"children":"Bitcoin's proof-of-work, as checked by the contract. Not a keeper, not the relayer, not this website."}],["$","li",null,{"children":"A checkpoint: the relay starts from one recent block hard-coded at deploy. Everything after it must be proven with work."}],["$","li",null,{"children":"The usual SPV limit: a miner with enough hash power could fake confirmations. Offers are capped at 1,000 tUSD8, and the required confirmations are set at deploy."}]]}]
+19:["$","h2",null,{"children":"Guarded edge cases"}]
+1a:["$","ul",null,{"children":[["$","li",null,{"children":"Duplicate-sibling Merkle trees (CVE-2012-2459) and 64-byte transactions posing as inner nodes (CVE-2017-12842) are rejected."}],["$","li",null,{"children":"Segwit transactions are accepted; the txid is recomputed from the stripped serialization."}],["$","li",null,{"children":"A payment mined before the reservation does not count; one transaction cannot settle the same offer twice."}],["$","li",null,{"children":"Each Bitcoin address backs one offer only, so an old payment can't be replayed against a new offer."}],["$","li",null,{"children":"Bitcoin reorgs: the relay keeps the heaviest chain and drops blocks that fall off it."}]]}]
+1b:["$","h2",null,{"id":"faucets","children":"Test coins"}]
+1c:["$","ul",null,{"children":[["$","li",null,{"children":["Aevum: join the QDay Discord and run ",["$","code",null,{"children":"/faucet <your address>"}]," for tQDAY and tUSD8, or use"," ",["$","a",null,{"href":"https://faucet.qday.info","target":"_blank","rel":"noreferrer","children":"faucet.qday.info"}],"."]}],["$","li",null,{"children":"Bitcoin testnet4: any testnet4 faucet; a few thousand sats is enough."}]]}]
+1d:["$","p",null,{"children":["$","$L29",null,{"href":"/","className":"btn","children":"See the offers"}]}]
+1e:["$","$L2a",null,{"children":["$","$24",null,{"name":"Next.MetadataOutlet","children":"$@2b"}]}]
+10:300
+2b:null
+28:true
+10:C
+27:0
+12:"$undefined"
+f:"$undefined"
+26:"$undefined"
+1f:"$undefined"

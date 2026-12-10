@@ -1,0 +1,16 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "Lifeboat Purser agent",
+  "description": "Sells its owner's tUSD8 for bitcoin on Lifeboat at the BTC market price (mempool.space), reprices drifted offers and leaves reserved ones alone. It acts only through a Purser smart account that enforces the owner's mandate on chain: approved Bitcoin payout addresses only, a price floor, a per-offer limit, a spending cap, an expiry, instant revocation, and this ERC-8004 identity.",
+  "image": "https://lifeboat-aevum.pages.dev/icon.svg",
+  "endpoints": [
+    { "name": "web", "endpoint": "https://lifeboat-aevum.pages.dev/desk" },
+    { "name": "agentWallet", "endpoint": "eip155:44005:0xa9a3ac704905Bb445aEec9699F558aDdAc6C4e88" },
+    { "name": "smartAccount", "endpoint": "eip155:44005:0x57f110deced4d065d453f9b84c049a12c7d1ba99" },
+    { "name": "source", "endpoint": "https://github.com/VuBui6667/lifeboat/blob/lifeboat/bot/src/agent.ts" }
+  ],
+  "registrations": [
+    { "agentId": 1868, "agentRegistry": "eip155:44005:0xF45E7f39Caba1d2055f613970575a7e7069636Be" }
+  ],
+  "supportedTrust": []
+}
