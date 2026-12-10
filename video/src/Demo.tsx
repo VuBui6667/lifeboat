@@ -56,6 +56,8 @@ const PARTS: Record<string, string[]> = {
   relay: ["relay"],
   pass: ["pass"],
   gasless: ["gasless"],
+  invoice: ["invoice"],
+  desk: ["desk"],
 }
 
 export const sceneFrames = (s: Scene) => Math.ceil(s.voSeconds * FPS) + LEAD + TAIL
@@ -408,6 +410,8 @@ function OutroCard() {
     ["Source", "github.com/VuBui6667/lifeboat"],
     ["Contract", "Lifeboat 0x01c3…7954 · Aevum testnet"],
     ["Light client", "BtcRelay 0x7311…1feA · Bitcoin testnet4"],
+    ["Invoices", "Invoices 0x82b5…7573 · Aevum testnet"],
+    ["Agent", "Purser 0x57f1…ba99 · ERC-8004 #1868"],
   ]
   return (
     <AbsoluteFill>

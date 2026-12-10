@@ -36,10 +36,22 @@
   "voSeconds": 14.18
  },
  {
+  "id": "invoice",
+  "kind": "rec",
+  "say": "The same proof pays merchants. A shop opens an invoice in tUSD8, backed by a Lifeboat offer, and sends the page to its customer. This coffee was paid with 1,990 sats from an ordinary Bitcoin wallet. Once BtcRelay verified the block, a keeper settled it, and the merchant received the tUSD8 plus their bond.",
+  "voSeconds": 20.88
+ },
+ {
   "id": "gasless",
   "kind": "rec",
-  "say": "Makers and takers never need gas. They sign EIP-3009 authorizations, and a relayer submits them. The signature fixes the amount and who gets paid, so the relayer can't change either.",
-  "voSeconds": 13.58
+  "say": "Nobody needs gas. Makers, takers and merchants sign EIP-3009 authorizations, and a relayer on Cloudflare Workers submits them. The signature fixes the amount and who gets paid, so the relayer can't change either.",
+  "voSeconds": 15.46
+ },
+ {
+  "id": "desk",
+  "kind": "rec",
+  "say": "Makers can hand the desk to an AI agent, bound to its ERC-8004 identity. Its mandate lives in the Purser contract: a price floor, a limit per offer, a spending cap, an expiry, and payout addresses the owner approved. Whatever the agent is told or tricked into, the contract refuses the rest. Each refusal here is a real transaction on Aevum.",
+  "voSeconds": 24.26
  },
  {
   "id": "outro",

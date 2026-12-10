@@ -34,7 +34,7 @@ Built for **Aevum Builder Challenge #1**.
 | An agent offer | Offer [#2](https://lifeboat-aevum.pages.dev/offer?id=2): 1 tUSD8 for 1,997 sats at BTC $50,585, posted by the agent through Purser ([tx](https://explorer-test.qday.info/tx/0x5baeb05437b5d452c51e6d8897c9ff2617126180d63e2da3c9cf46ba485cbbd5)) |
 | Guardrails | 7 attacks on the mandate, each a real refused transaction: [table below](#the-agent-and-its-mandate) |
 | Tests | 50 Foundry tests on real testnet4 data (`make test`) |
-| Demo video | [1 min 50 s, 1080p](https://vubui6667.github.io/lifeboat/demo.mp4) (built with [`video/`](video)) |
+| Demo video | [2 min 38 s, 1080p](https://vubui6667.github.io/lifeboat/demo.mp4) (built with [`video/`](video)) |
 
 > **MetaMask may warn that the site is deceptive.** MetaMask's site scanner (Blockaid) marks every unverified subdomain of free hosts (`*.pages.dev`, `*.github.io`, `*.vercel.app`, `*.netlify.app`) as a wallet drainer, even ones that do not exist yet. It is not about this app's code: the app asks only for EIP-3009 signatures and calls to the contracts above, whose terms the contracts check. The simplest way round it is another wallet such as Rabby or OKX, or running the app locally (`make dev`). Don't click past a wallet's warning unless you have checked the contracts yourself. The no-wallet pages (`/try`, `/desk`, `/relay`) need no wallet at all.
 
